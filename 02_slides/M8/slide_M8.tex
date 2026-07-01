@@ -204,7 +204,8 @@
     \bottomrule
   \end{tabular}\\[0.6em]
   \begin{itemize}\small
-    \item Nel corso: un sottoinsieme reale di \textbf{489} molecole (283 permeano, 206 no).
+    \item Nel corso: un sottoinsieme reale di \textbf{489} molecole (283 permeano, 206 no)
+          --- lo stesso dataset già usato in M5 per gli alberi di decisione.
     \item Stesso punto di partenza di M1: da SMILES a descrittori con RDKit --- poi un
           modello di classificazione al posto di uno di regressione.
   \end{itemize}
@@ -467,6 +468,26 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
     \begin{column}{0.54\textwidth}
       \centering
       \includegraphics[width=\textwidth]{img/fig_accuracy_comparison.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{E un albero di decisione? Il confronto con M5}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item In M5 avevamo addestrato un albero di decisione sugli stessi 6 descrittori di
+              BBBP: il migliore (uno stump, \texttt{depth=1}) otteneva
+              accuratezza $\approx 0.63$.
+        \item Perceptron ($\approx 0.67$), LogisticRegression ($\approx 0.65$) e albero
+              ($\approx 0.63$) danno risultati \alert{vicini} --- nessuno dei tre stravince.
+        \item Coerente con quanto osservato in M5: su questo dataset, un singolo modello
+              (lineare o ad albero) non basta per fare un salto di qualità.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_accuracy_comparison_with_tree.png}
     \end{column}
   \end{columns}
 \end{frame}

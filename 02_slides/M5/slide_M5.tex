@@ -1,0 +1,588 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  MaterIA Molecolare — Modulo M5: Alberi di decisione
+%  Stile di casa: parti con separatori, teoria + codice, laboratorio BBBP + FreeSolv
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: solo il numero di pagina, piccolo e discreto
+\setbeamertemplate{footline}{%
+  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
+  \vspace*{0.3cm}}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{MaterIA Molecolare}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M5 --- Alberi di decisione}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 6 \;\textbar\; Un modello che impara facendo domande, non tracciando rette}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] \textbf{L'idea}: decidere con domande in sequenza
+        \item[\textbf{2.}] \textbf{Come si costruisce}: l'algoritmo CART
+        \item[\textbf{3.}] \textbf{Overfitting e instabilità} \hfill\smallcite{caso reale: BBBP}
+        \item[\textbf{4.}] \textbf{Alberi di regressione} \hfill\smallcite{caso reale: FreeSolv}
+        \item[\textbf{5.}] \textbf{Sintesi} e prossimi passi
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Il filo di M1--M4 $\to$ M5}
+        \footnotesize Finora ogni modello (regressione lineare, Ridge, Lasso) ha tracciato
+        \emph{un'unica} superficie --- una retta o un iperpiano. Oggi cambiamo strategia:
+        un modello che impara facendo una \emph{sequenza} di domande semplici, una feature
+        alla volta.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{L'idea: decidere con una sequenza di domande}
+\section{Parte 1 --- L'idea}
+
+\begin{frame}{Perché un modello che fa domande in sequenza}
+  \begin{itemize}
+    \item In M2--M4, ogni modello (OLS, Ridge, Lasso) traccia \alert{un'unica} superficie di
+          decisione: un iperpiano che combina \emph{tutte} le feature insieme, pesate.
+    \item Un chimico, di fronte a una nuova molecola, spesso ragiona in modo diverso: con
+          una sequenza di domande semplici, una alla volta --- ``ha pochi donatori di legami
+          a idrogeno? è abbastanza lipofila?'' --- una specie di albero decisionale mentale
+          (pensiamo alla regola di Lipinski, il ``5'' della chimica farmaceutica).
+    \item Questo modo di ragionare ha un vantaggio pratico: ogni domanda, presa da sola, è
+          \alert{facile da interpretare} --- non serve capire il peso combinato di nove
+          descrittori insieme, basta leggere una soglia alla volta.
+    \item Oggi costruiamo un modello --- l'albero di decisione --- che impara
+          \emph{esattamente questo tipo} di regole direttamente dai dati, senza che nessuno
+          gliele scriva a mano.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Anatomia di un albero di decisione}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item \alert{Radice}: il primo nodo, contiene tutti i dati di training.
+        \item \alert{Nodo interno}: pone una domanda su \emph{una} feature (``$x_j \le
+              soglia$?'') e smista i dati a sinistra o a destra.
+        \item \alert{Ramo}: la risposta (vero/falso) alla domanda del nodo.
+        \item \alert{Foglia}: nodo finale, contiene la predizione --- una classe
+              (classificazione) o un numero (regressione).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          scale=0.82, transform shape,
+          node distance=0.75cm and 0.5cm, font=\scriptsize,
+          box/.style={rectangle, rounded corners, draw=matblue, fill=matlight, align=center, inner sep=3.5pt},
+          leaf/.style={rectangle, rounded corners, draw=mataccent, fill=mataccent!12, align=center, inner sep=3.5pt},
+          arr/.style={-{Latex[length=2mm]}, matgray}]
+        \node[box] (root) {TPSA $\le$ 60?\\[0.2em]{\scriptsize radice}};
+        \node[box, below left=of root] (n2) {MolLogP $\le$ 2?\\[0.2em]{\scriptsize nodo interno}};
+        \node[leaf, below right=of root] (l3) {permea\\[0.2em]{\scriptsize foglia}};
+        \node[leaf, below left=of n2] (l1) {permea};
+        \node[leaf, below right=of n2] (l2) {non permea};
+        \draw[arr] (root) -- node[left,xshift=-1pt]{vero} (n2);
+        \draw[arr] (root) -- node[right,xshift=1pt]{falso} (l3);
+        \draw[arr] (n2) -- node[left,xshift=-1pt]{vero} (l1);
+        \draw[arr] (n2) -- node[right,xshift=1pt]{falso} (l2);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Perché confini rettangolari: l'esempio della rotazione}
+  \begin{itemize}\small
+    \item Un albero costruisce confini fatti \emph{solo} di segmenti \alert{orizzontali e
+          verticali} (rettangoli allineati agli assi) --- ogni domanda riguarda una feature
+          alla volta.
+    \item Esperimento: 100 punti sintetici, due classi separate perfettamente da una retta
+          verticale ($x_1=0$). A destra, \alert{esattamente gli stessi punti ruotati di
+          45°} --- la separazione vera è ancora una retta, ma non più verticale.
+    \item A sinistra un solo split basta (1 domanda, 2 foglie); a destra l'albero ha bisogno
+          di 4 livelli e 6 foglie per approssimare la stessa, identica retta con una scala a
+          gradini.
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.92\textwidth]{img/fig_cluster_rotation.png}
+  \begin{center}\color{matblue}\itshape\small
+    Un albero non ha una direzione preferita nello spazio: se il confine vero è obliquo
+    rispetto agli assi delle feature, servono più domande per approssimarlo bene.
+  \end{center}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{Come si costruisce: l'algoritmo CART}
+\section{Parte 2 --- L'algoritmo CART}
+
+\begin{frame}{L'algoritmo CART: split greedy e ricorsivo}
+  \begin{itemize}
+    \item CART (\emph{Classification And Regression Trees}) costruisce l'albero un nodo
+          alla volta, \alert{dall'alto verso il basso}.
+    \item A ogni nodo: prova \emph{tutte} le feature e, per ciascuna, tutte le soglie
+          possibili; sceglie la coppia (feature, soglia) che rende i due sotto-gruppi
+          risultanti \alert{più puri} possibile.
+    \item È \alert{greedy}: sceglie lo split migliore \emph{in quel momento}, senza
+          guardare avanti --- non garantisce l'albero globalmente ottimo, ma è efficiente.
+    \item È \alert{ricorsivo}: la stessa procedura si ripete su ogni sotto-gruppo, finché
+          non si raggiunge un criterio di arresto (nodo puro, \texttt{max\_depth},
+          \texttt{min\_samples\_leaf}...).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{A cosa serve un indice di impurità}
+  \begin{itemize}\small
+    \item Per scegliere lo split migliore, CART deve poter \alert{confrontare} coppie
+          diverse di (feature, soglia) con un numero, non a occhio.
+    \item Perché non usare direttamente l'errore di classificazione (quante predizioni
+          sbagliate)? Perché è un \alert{gradino}: cambia a scatti, e molti split diversi
+          darebbero lo stesso errore pur ``separando meglio'' i dati in modi diversi.
+    \item Serve una misura \alert{continua} di quanto un nodo è ``misto'' o ``puro'' ---
+          questo è esattamente ciò che fanno il Gini e l'MSE: penalizzano gradualmente la
+          mescolanza, non solo l'errore finale.
+    \item CART sceglie lo split che rende i due sotto-gruppi risultanti \alert{il più
+          omogenei possibile}, misurato con uno di questi indici.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Impurità: Gini (classificazione) e MSE (regressione)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Indice di Gini (classificazione)}
+        \footnotesize
+        \[ G = 1 - \sum_{k} p_k^2 \]
+        $p_k$ = frazione di esempi di classe $k$ nel nodo. $G=0$: nodo puro (una sola
+        classe). $G$ massimo: classi equamente miste.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{MSE (regressione)}
+        \footnotesize
+        \[ \mathrm{MSE} = \frac{1}{n}\sum_i (y_i - \bar y)^2 \]
+        $\bar y$ = media dei target nel nodo. Nodo ``puro'': tutti i valori uguali,
+        $\mathrm{MSE}=0$.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \begin{itemize}\small
+    \item CART sceglie lo split che minimizza l'impurità \alert{media pesata} dei due
+          figli (pesata per quanti esempi finiscono in ciascuno):
+          $J = \frac{m_{\text{sx}}}{m}G_{\text{sx}} + \frac{m_{\text{dx}}}{m}G_{\text{dx}}$.
+    \item Stesso principio in entrambi i casi: dividere i dati nel modo che li rende più
+          ``omogenei'' possibile.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: \texttt{DecisionTreeClassifier}}
+\begin{lstlisting}
+from sklearn.tree import DecisionTreeClassifier
+
+tree = DecisionTreeClassifier(max_depth=3, random_state=42)
+tree.fit(X_train, y_train)
+tree.predict(X_test)
+tree.predict_proba(X_test)   # frazione di classe 1 nella foglia
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Nessuna standardizzazione necessaria: gli split confrontano una feature alla
+          volta con una soglia, la scala non conta.
+    \item \texttt{predict\_proba}: la ``probabilità'' è semplicemente la frazione della
+          classe nella foglia di arrivo --- una frequenza empirica locale, non una
+          probabilità calibrata in senso statistico stretto.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Il caso reale: BBBP}
+  \begin{itemize}\small
+    \item \textbf{BBBP} (\emph{Blood--Brain Barrier Penetration}): 489 molecole reali,
+          etichettate se attraversano o no la barriera emato-encefalica ($p\_np=1$ o $0$)
+          --- una proprietà cruciale per i farmaci diretti al sistema nervoso centrale.
+    \item Stessi 6 descrittori RDKit introdotti in M1 (MolWt, MolLogP, TPSA, NumHDonors,
+          NumHAcceptors, NumRotatableBonds), calcolati per ciascuna molecola dal suo SMILES.
+    \item Confrontiamo un albero non regolarizzato e uno con \texttt{max\_depth=3} sulle due
+          feature più note in letteratura per la permeabilità (MolLogP, TPSA).
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.85\textwidth]{img/fig_bbb_boundary_compare.png}
+\end{frame}
+
+\begin{frame}{Un albero interpretabile su BBBP}
+  \begin{itemize}\small
+    \item Albero con \texttt{max\_depth=2} sui 6 descrittori: 4 foglie, regole leggibili
+          direttamente.
+    \item Lo split alla radice, \alert{NumHDonors $\le$ 1.5}, da solo separa già buona
+          parte dei dati --- coerente con l'euristica nota che pochi donatori di legami a
+          idrogeno favoriscono l'attraversamento della barriera emato-encefalica.
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.86\textwidth]{img/fig_bbb_tree_diagram.png}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{Overfitting, regolarizzazione e instabilità}
+\section{Parte 3 --- Overfitting e instabilità}
+
+\begin{frame}{Un albero non regolarizzato impara a memoria}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Senza limiti, CART cresce finché ogni foglia è \alert{pura} (o quasi):
+              l'accuratezza sul training si avvicina a 1.0.
+        \item Sul test, l'accuratezza \alert{non migliora} oltre una certa profondità ---
+              anzi oscilla, senza un trend chiaro.
+        \item Il gap fra le due curve è la stessa idea di overfitting vista in M4, ma qui
+              il ``grado di libertà'' è la profondità dell'albero, non $\alpha$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_bbb_overfit_depth.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Regolarizzare un albero}
+  \begin{itemize}
+    \item In M4 abbiamo penalizzato la \alert{dimensione dei coefficienti} (Ridge, Lasso).
+          Un albero non ha coefficienti: si regolarizza limitando \alert{direttamente la
+          sua struttura}.
+    \item \texttt{max\_depth}: profondità massima --- il parametro più diretto.
+    \item \texttt{min\_samples\_leaf}: numero minimo di esempi per foglia --- evita foglie
+          costruite su 1--2 punti isolati (rumore).
+    \item \texttt{min\_samples\_split}: numero minimo di esempi per tentare uno split.
+    \item Stesso principio di M4: fra alberi che vanno ugualmente bene in
+          cross-validation, si preferisce il \alert{più semplice} --- la stessa logica
+          della regola a un errore standard.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Instabilità: piccoli cambiamenti, alberi diversi}
+  \begin{itemize}\small
+    \item Due ricampionamenti \emph{bootstrap} dello stesso training set (stesse molecole,
+          estratte con ripetizione) producono alberi non regolarizzati \alert{molto
+          diversi} --- confini che cambiano forma da un ricampionamento all'altro.
+    \item È un limite strutturale dei singoli alberi: piccole variazioni nei dati possono
+          cambiare quale split viene scelto alla radice, e da lì tutto l'albero cambia.
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.92\textwidth]{img/fig_bbb_instability.png}
+  \begin{center}\color{matblue}\itshape\small
+    Anticipazione di M6: se un ensemble di molti alberi instabili viene mediato insieme, il
+    risultato può essere sorprendentemente più stabile.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Un'importanza (poco) affidabile}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Ogni albero espone \texttt{feature\_importances\_}: quanto ciascuna feature
+              ha contribuito a ridurre l'impurità, sommato su tutti gli split.
+        \item Per l'albero più performante su BBBP (uno stump, \texttt{depth=1}),
+              l'importanza è \alert{tutto su una sola feature} (NumHDonors) --- non perché
+              le altre non contino nulla, ma perché un solo albero fa una scelta netta al
+              primo split e si ferma.
+        \item Un singolo albero dà una stima \alert{instabile} dell'importanza --- stesso
+              problema della slide precedente, visto da un altro angolo.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_bbb_feature_importance.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quanto vale questa accuratezza?}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Il miglior albero singolo su BBBP (6 descrittori) supera di poco la baseline
+              banale (``predici sempre la classe maggioritaria'', 0.58): un margine modesto,
+              non impressionante.
+        \item Non è un fallimento del metodo: un \emph{singolo} albero è spesso instabile
+              (slide precedenti) --- il risultato dipende molto da quale albero, fra i tanti
+              quasi equivalenti, l'algoritmo greedy ha scelto.
+        \item Il vantaggio vero di questo approccio arriva mediando molti alberi insieme
+              --- l'idea centrale di Random Forest, il contenuto di M6.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_bbb_accuracy_comparison.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{Alberi di regressione: il caso FreeSolv}
+\section{Parte 4 --- Alberi di regressione}
+
+\begin{frame}{CART per la regressione: predizione a gradini}
+  \begin{itemize}
+    \item Stesso algoritmo, criterio di split diverso: si minimizza l'\alert{MSE} pesato
+          dei due figli invece del Gini.
+    \item La predizione di ogni foglia è semplicemente la \alert{media} dei valori target
+          degli esempi che ci sono finiti.
+    \item Conseguenza visiva: la funzione appresa è \alert{costante a tratti} --- una
+          scala, non una retta o una curva liscia come in M2--M4.
+    \item Più foglie $\to$ scala più fine, che può inseguire il rumore invece del segnale.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: \texttt{DecisionTreeRegressor}}
+\begin{lstlisting}
+from sklearn.tree import DecisionTreeRegressor
+
+tree_reg = DecisionTreeRegressor(max_depth=6, random_state=42)
+tree_reg.fit(X_train, y_train)
+tree_reg.predict(X_test)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Stessa API di \texttt{DecisionTreeClassifier} e degli stimatori di M2/M4: cambia
+          solo la classe, non il flusso di lavoro.
+    \item Anche qui: nessuna standardizzazione necessaria per l'algoritmo in sé (utile
+          comunque per confrontare feature importance su scale diverse).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La scala si vede: regressione su un solo descrittore}
+  \begin{itemize}\small
+    \item Un albero con poche foglie (\texttt{max\_depth=2}) dà una scala grossolana: sotto-
+          adatta, RMSE alto anche sul training.
+    \item Un albero profondo (\texttt{max\_depth=10}) insegue ogni singolo punto di
+          training: gradini strettissimi, RMSE di test peggiore --- overfitting, identico
+          al pattern già visto su BBBP.
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.92\textwidth]{img/fig_freesolv_tree_1d.png}
+\end{frame}
+
+\begin{frame}{Overfitting in regressione: stesso pattern di BBBP}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Sui 9 descrittori di FreeSolv (M2/M4): RMSE di training scende quasi a 0 con
+              alberi profondi, RMSE di test smette di migliorare oltre \texttt{depth}
+              $\approx$ 6--7.
+        \item Oltre quella soglia, il test peggiora o oscilla: l'albero si adatta al
+              rumore dei dati di training, non alla relazione vera.
+        \item Scelta ``parsimoniosa'' (stesso principio 1-SE di M4): il \texttt{depth} più
+              piccolo entro una piccola tolleranza dal minimo assoluto.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_freesolv_overfit_depth.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Risultato: albero vs OLS, Ridge, Lasso}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Anche in regressione, l'albero regolarizzato (\texttt{depth=7}) non batte i
+              modelli lineari di M2/M4 --- le differenze restano nell'ordine dei centesimi
+              di kcal/mol.
+        \item Coerente con quanto visto su BBBP: con poche feature scelte a mano e un
+              dataset di dimensioni moderate, un \emph{singolo} albero non ha un vantaggio
+              netto sui modelli lineari.
+        \item Il valore aggiunto degli alberi qui non è (ancora) l'accuratezza, ma
+              l'interpretabilità delle regole e la capacità di catturare non linearità e
+              interazioni senza doverle specificare a mano.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_freesolv_regression_comparison.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Sintesi}
+\section{Parte 5 --- Sintesi}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M5\_alberi\_decisionali.ipynb}}
+    Due parti: BBBP (nuovo dataset, classificazione) e FreeSolv (M2/M4, regressione).
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{A --- classificazione (BBBP)}
+      \begin{enumerate}\small
+        \item confini rettangolari, non regolarizzato vs regolarizzato
+        \item albero interpretabile: leggere le regole
+        \item overfitting, instabilità, feature importance
+        \item accuratezza finale vs baseline
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{B --- regressione (FreeSolv)}
+      \begin{enumerate}\small
+        \item predizione a gradini, sotto- e sovra-adattamento
+        \item overfitting al crescere di \texttt{max\_depth}
+        \item confronto con OLS/Ridge/Lasso (M2/M4)
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \smallcite{Esercizi: provare \texttt{min\_samples\_leaf} al posto di \texttt{max\_depth},
+  visualizzare l'albero completo non regolarizzato, esportare le regole con
+  \texttt{export\_text}.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item Un albero decide con una \alert{sequenza di domande} su una feature alla volta,
+          costruendo confini \alert{rettangolari} (classificazione) o predizioni
+          \alert{a gradini} (regressione) --- non rette o iperpiani.
+    \item L'algoritmo \alert{CART} è greedy e ricorsivo: a ogni nodo sceglie lo split che
+          minimizza l'impurità (\alert{Gini} o \alert{MSE}) dei figli.
+    \item Senza regolarizzazione (\texttt{max\_depth}, \texttt{min\_samples\_leaf}), un
+          albero \alert{overfitta}: training quasi perfetto, test che non migliora.
+    \item Un singolo albero è \alert{instabile}: piccoli cambiamenti nei dati possono
+          cambiare radicalmente la sua struttura, e con essa la feature importance.
+    \item Su FreeSolv, un singolo albero regolarizzato \alert{non ha battuto} i modelli
+          lineari di M2/M4 --- ma è più interpretabile, e prepara il terreno per gli
+          ensemble di M6.
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~6 (\emph{Decision Trees}): CART, Gini, regolarizzazione, alberi di
+              regressione, instabilità.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M6 --- Random Forest e metodi ensemble \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}

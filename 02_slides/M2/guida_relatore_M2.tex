@@ -1,0 +1,773 @@
+\documentclass[11pt,a4paper]{article}
+
+% MaterIA Molecolare — Guida del relatore, Modulo M2 (versione estesa con separatori, 35 slide)
+% Rev.: narrazione passo-passo su tutte le slide di contenuto, pensata per una
+% lezione di almeno 90 minuti anche solo sulla parte "teoria + codice" (Parti 1-3).
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+\setlist{nosep,leftmargin=1.4em}
+
+\titleformat{\section}{\color{matblue}\normalsize\bfseries}{Slide \thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.3em}
+\titleformat{\subsection}{\color{mataccent}\large\bfseries}{}{0pt}{}
+
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{matgray}MaterIA Molecolare — M2}
+\rhead{\small\color{matgray}Guida del relatore}
+\cfoot{\small\color{matgray}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\msg}[1]{\par\smallskip\noindent{\color{mataccent}\textbf{Messaggio chiave.}} #1\par}
+\newcommand{\dire}[0]{\par\smallskip\noindent{\color{matblue}\textbf{Cosa dire}}\par}
+\newcommand{\libro}[1]{\par\smallskip\noindent{\color{matblue}\textbf{Aggancio al testo.}} #1\par}
+\newcommand{\dom}[1]{\par\smallskip\noindent{\color{matgray}\textbf{Domande / note.}} #1\par}
+\newcommand{\tempo}[1]{\hfill{\small\color{matgray}[$\sim$#1]}}
+\newcommand{\alert}[1]{\textbf{\color{mataccent}#1}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{matblue} Guida del relatore}\\[0.3em]
+  {\large MaterIA Molecolare --- Modulo M2: Regressione lineare e Normal Equation (estesa)}\\[0.2em]
+  {\color{matgray} Companion a \texttt{slide\_M2.pdf} (35 slide) + lab
+  \texttt{lab\_M2\_regressione\_freesolv.ipynb} --- Antonio De Nicola}
+\end{center}
+
+\vspace{0.5em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Struttura.} Cinque parti (slide blu = separatori): 1)~teoria della regressione
+lineare; 2)~implementazione a mano e con i pacchetti; 3)~valutazione delle performance;
+4)~il laboratorio QSPR su FreeSolv; 5)~sintesi. Filosofia del libro (Cap.~4): capire
+l'algoritmo ``a mano'', poi usare i pacchetti, poi il caso reale. Con la narrazione
+passo-passo qui sotto, le sole Parti 1--3 (teoria + implementazione + valutazione, slide
+4--22) riempiono comodamente \textbf{90+ minuti}; con la Parte 4 (laboratorio, slide
+24--31) si arriva a $\sim$2h30 di lezione, prima delle 2 ore di laboratorio pratico. Le
+slide di codice vanno eseguite dal vivo, non solo lette.}}
+
+\subsection{Parte 1 --- Teoria}
+
+\section{Titolo \tempo{1 min}} Annunciare il metodo: a mano $\to$ pacchetti $\to$ materiali.
+
+\section{Roadmap: di cosa parliamo oggi \tempo{3 min}}
+\msg{Cinque tappe: teoria, implementazione, valutazione, laboratorio FreeSolv, sintesi. Il
+metodo è sempre lo stesso: a mano prima, pacchetti poi, caso reale alla fine.}
+\dire
+\begin{enumerate}
+  \item Leggere i cinque punti della lista, uno per uno, dicendo in una frase cosa
+        aspettarsi in ciascuno (teoria $\to$ oggi costruiamo il modello matematico; codice
+        $\to$ lo scriviamo noi e poi lo confrontiamo con scikit-learn; valutazione $\to$
+        impariamo a dire se il modello è buono; laboratorio $\to$ lo stesso su una
+        proprietà reale dei materiali; sintesi $\to$ tiriamo le fila).
+  \item Insistere sul blocco ``Metodo'' a destra: è la stessa filosofia del libro di Géron
+        (Cap.~4) e la ritroveremo identica in M3. Prima capire l'algoritmo scrivendolo da
+        soli, poi usare l'API pronta, infine applicarlo a un caso reale dei materiali.
+  \item Dire esplicitamente che oggi costruiamo il \emph{secondo} algoritmo del corso (dopo
+        il Perceptron/LTU di M0): la regressione lineare, il mattone di tutto il ML
+        supervisionato per problemi di tipo numerico.
+\end{enumerate}
+
+\section{Separatore --- Parte 1} Annunciare: ``partiamo dalla teoria, tutta senza materiali,
+per poi calarla in M1/M2 sui descrittori''.
+
+\section{Che cos'è la regressione lineare? \tempo{6 min}}
+\msg{Problema supervisionato con target continuo + ipotesi che $y$ sia (circa) una
+combinazione lineare delle feature. Addestrare = scegliere i parametri della
+retta/iperpiano più vicini ai dati.}
+\dire
+\begin{enumerate}
+  \item Collegarsi a M0: la regressione è uno dei due grandi problemi supervisionati (target
+        continuo, non una classe). Qui lo formalizziamo per la prima volta.
+  \item Definire il problema: dati esempi $(\mathbf{x}_i, y_i)$, vogliamo una funzione che
+        predica $y$ per un nuovo $\mathbf{x}$. L'\emph{ipotesi lineare} è l'assunzione più
+        semplice possibile: $y$ dipende dalle feature tramite una somma pesata più una
+        costante.
+  \item Spiegare cosa significa ``addestrare'' in questo contesto specifico: non è altro che
+        scegliere i valori numerici dei parametri $\boldsymbol\theta$ (uno per feature, più
+        l'intercetta) che fanno passare la retta (o l'iperpiano, con più feature) il più
+        vicino possibile a tutti i punti osservati.
+  \item Commentare il disegno a destra: i punti blu sono i dati, la retta teal è il modello
+        $\hat y=\theta_0+\theta_1x$ che ``passa in mezzo'' ai punti, minimizzando in qualche
+        modo la distanza complessiva (il ``in qualche modo'' verrà precisato con la
+        funzione di costo, fra due slide).
+  \item Chiudere sottolineando perché iniziamo da qui: la regressione lineare è il
+        \emph{mattone} di tutto il ML supervisionato --- anche i modelli più complessi che
+        vedremo (reti neurali in M6, GNN in M9) sono, in fondo, combinazioni di tanti blocchi
+        lineari con qualche non-linearità in mezzo.
+\end{enumerate}
+\libro{Cap.~1 (regression, definizione generale) e Cap.~4 (Training Models, dove inizia
+tutta la trattazione della regressione lineare).}
+\dom{``Perché non usare subito una curva, se i dati non sono perfettamente allineati?'' ---
+Perché un modello più semplice è più interpretabile e più robusto con pochi dati; la
+complessità (curve, regolarizzazione, reti) si aggiunge solo se serve davvero, temi di M4,
+M6 e M9.}
+
+\section{Il modello: forma scalare e vettoriale \tempo{7 min}}
+\msg{Stessa equazione da 1 a $d$ feature, grazie al trucco $x_0=1$ che assorbe
+l'intercetta nel prodotto scalare $\boldsymbol\theta^\top\mathbf{x}_b$.}
+\dire
+\begin{enumerate}
+  \item Partire dal caso a una feature: $\hat y=\theta_0+\theta_1x$. Chiedere esplicitamente
+        cosa rappresentano $\theta_0$ e $\theta_1$ geometricamente: $\theta_0$ è
+        l'intercetta (dove la retta taglia l'asse $y$, cioè il valore predetto quando
+        $x=0$), $\theta_1$ è la pendenza (di quanto cambia $y$ per ogni unità di $x$).
+  \item Generalizzare a $d$ feature: $\hat y=\theta_0+\theta_1x_1+\dots+\theta_dx_d$. Con
+        molte feature non possiamo più disegnarla, ma la struttura è identica: una costante
+        più una combinazione pesata.
+  \item Introdurre il trucco notazionale $\mathbf{x}_b=(1,x_1,\dots,x_d)$: aggiungendo una
+        componente fittizia $x_0=1$ davanti al vettore delle feature, l'intera equazione
+        diventa un semplice prodotto scalare $\boldsymbol\theta^\top\mathbf{x}_b$. Vale la
+        pena scriverlo esplicitamente alla lavagna: è un trucco che si rivedrà in ogni
+        derivazione da qui in avanti (compresa quella di due slide dopo).
+  \item Passare alla forma per l'intero dataset in una volta sola: $\hat{\mathbf
+        y}=X_b\boldsymbol\theta$, con $X_b$ una matrice $n\times(d+1)$ (una riga per
+        molecola, una colonna per feature più la colonna di 1). Far notare le dimensioni:
+        $n$ esempi, $d+1$ parametri.
+  \item Chiudere con il messaggio più importante della slide: \emph{è la stessa identica
+        equazione} che useremo fra poco con 1 sola feature (gli alcoli) e fra qualche slide
+        con 9 descrittori (FreeSolv). Cambia solo $d$, non la matematica.
+\end{enumerate}
+\dom{``Perché non tenere l'intercetta separata?'' --- Si potrebbe, ma trattarla come una
+feature in più (sempre uguale a 1) permette di scrivere tutte le formule successive
+(Normal Equation compresa) in una forma matriciale unica, senza casi speciali.}
+
+\section{Interpretazione geometrica \tempo{7 min}}
+\msg{I minimi quadrati sono una proiezione ortogonale di $\mathbf{y}$ sullo spazio generato
+dalle colonne di $X_b$; il residuo ottimo è perpendicolare a quello spazio.}
+\dire
+\begin{enumerate}
+  \item Riformulare il modello in termini geometrici: con 1 feature è una retta, con $d$
+        feature è un iperpiano nello spazio delle feature --- ma si può guardare la stessa
+        cosa da un'altra angolazione, quella di questa slide.
+  \item Introdurre lo ``spazio di $X_b$'': l'insieme di \emph{tutti} i possibili vettori
+        $\hat{\mathbf y}=X_b\boldsymbol\theta$ ottenibili al variare di $\boldsymbol\theta$
+        --- è un sottospazio (nel disegno, il parallelogramma azzurro chiaro).
+  \item Il vettore osservato $\mathbf y$ (tutte le $n$ etichette insieme) in generale
+        \emph{non} sta in quello spazio: non esiste nessun $\boldsymbol\theta$ che lo
+        riproduce esattamente (a meno che i dati non siano perfettamente lineari).
+  \item Spiegare cosa fanno i minimi quadrati: trovano il punto $\hat{\mathbf y}$
+        \emph{dentro} lo spazio di $X_b$ che è più vicino possibile a $\mathbf y$ --- la
+        proiezione ortogonale. Non è un'analogia: è esattamente la definizione geometrica
+        di ``minimizzare la somma dei quadrati degli errori''.
+  \item Far notare la conseguenza geometrica: il segmento residuo $\mathbf r=\mathbf
+        y-\hat{\mathbf y}$ (in rosso nel disegno) è \emph{perpendicolare} allo spazio di
+        $X_b$. Disegnare il piccolo quadratino dell'angolo retto nel disegno, esattamente
+        come in figura.
+  \item Anticipare: questa condizione di perpendicolarità non è un'osservazione isolata,
+        ricomparirà --- scritta in formule --- nella derivazione della Normal Equation fra
+        quattro slide. Vale la pena dirlo esplicitamente per dare un filo conduttore.
+\end{enumerate}
+\dom{``Perché proprio ortogonale, e non un'altra direzione?'' --- Se il residuo avesse una
+componente \emph{dentro} lo spazio del modello, si potrebbe spostare $\hat{\mathbf y}$ in
+quella direzione e ridurre ulteriormente l'errore: quindi al punto di minimo, per
+costruzione, non può restare nessuna componente del residuo dentro lo spazio del modello.}
+
+\section{L'esempio guida: una feature, pochi dati \tempo{5 min}}
+\msg{Otto alcoli lineari reali: $x=$ numero di atomi di carbonio, $y=$ punto di
+ebollizione. Un solo esempio, riusato in tutte le slide di codice della lezione.}
+\dire
+\begin{enumerate}
+  \item Presentare il dataset: metanolo (1 C) fino a 1-ottanolo (8 C), 8 molecole, dati
+        sperimentali reali (non simulati). Una sola feature apposta, per poter vedere
+        \emph{tutto} a occhio prima di passare ai 9 descrittori di FreeSolv.
+  \item Dare l'intuizione fisica prima di mostrare i numeri: allungando la catena
+        alifatica di un gruppo CH$_2$, aumentano le interazioni di van der Waals fra le
+        molecole, quindi ci si aspetta un punto di ebollizione più alto --- una relazione
+        plausibilmente lineare, buon banco di prova.
+  \item Annunciare il piano dei prossimi 15--20 minuti: costruiremo il modello su questi
+        dati passo per passo, prima ``a mano'' in NumPy, poi con scikit-learn, verificando
+        che diano lo stesso risultato.
+  \item Mostrare il grafico: i punti seguono visibilmente un andamento lineare crescente ---
+        buon segno che l'ipotesi lineare, qui, è adeguata (non sempre lo è: lo si vedrà con
+        FreeSolv, dove il fit sarà meno perfetto).
+\end{enumerate}
+
+\section{La funzione di costo: che cosa minimizziamo \tempo{7 min}}
+\msg{MSE = errore quadratico medio dei residui; è liscia, convessa, con un solo minimo ---
+per questo è la scelta standard da minimizzare.}
+\dire
+\begin{enumerate}
+  \item Definire il residuo di un singolo punto: $r_i=y_i-\hat y_i$, la differenza fra
+        valore vero e valore predetto per quella molecola.
+  \item Passare dalla misura per un punto a una misura \emph{globale} di quanto il modello
+        sbaglia su tutto il dataset: la media dei quadrati dei residui, $J(\boldsymbol
+        \theta)$, il Mean Squared Error.
+  \item Spiegare perché al quadrato e non, ad esempio, in valore assoluto: (a) rende tutti
+        gli errori positivi; (b) penalizza in modo più che proporzionale gli errori grandi
+        (un errore doppio pesa quattro volte tanto); (c) è una funzione liscia e derivabile
+        ovunque, quindi si può minimizzare analiticamente (annullando la derivata, come
+        vedremo fra tre slide) --- con il valore assoluto questo non sarebbe possibile.
+  \item Far notare che $J$, in funzione dei parametri, è una funzione \emph{convessa}: ha un
+        solo minimo, nessun minimo locale in cui rimanere intrappolati. Con 1 solo parametro
+        (la pendenza, a intercetta fissata) è letteralmente una parabola --- mostrare la
+        figura.
+  \item Chiudere collegando alla definizione generale di ``addestramento'' vista in M0:
+        addestrare $=$ scegliere $\boldsymbol\theta$ che minimizza $J$. Oggi vedremo il primo
+        modo concreto di farlo: risolvere un sistema lineare invece di iterare (differenza
+        con M3, che arriverà fra due slide).
+\end{enumerate}
+\libro{Cap.~4 (Training Models), definizione della funzione di costo MSE.}
+\dom{``Perché non usare direttamente il valore assoluto degli errori (MAE) come costo?'' ---
+Darebbe un problema di ottimizzazione più robusto agli outlier ma non liscio nell'origine:
+niente derivata unica, niente formula chiusa. È un compromesso: vedremo MAE come
+\emph{metrica di valutazione} più avanti, ma non come funzione da minimizzare qui.}
+
+\section{La superficie di costo \tempo{6 min}}
+\msg{Con due parametri, $J$ diventa una superficie a paraboloide con un solo minimo
+globale: M2 vi ``salta'' con una formula, M3 vi ``scende'' passo per passo.}
+\dire
+\begin{enumerate}
+  \item Estendere l'idea della slide precedente: con \emph{due} parametri liberi
+        ($\theta_0$ e $\theta_1$ insieme, non uno alla volta), il costo $J$ non è più una
+        parabola in 2D ma una superficie in 3D --- un paraboloide.
+  \item Leggere la figura: le linee di livello (le curve chiuse viste dall'alto) sono
+        ellissi concentriche; al centro delle ellissi si trova il minimo globale, unico.
+  \item Introdurre esplicitamente il bivio concettuale di tutto il corso a questo punto:
+        \begin{itemize}
+          \item in \textbf{M2} (oggi) risolviamo un sistema di equazioni e ``saltiamo''
+                direttamente al centro delle ellissi con una formula chiusa;
+          \item in \textbf{M3} (prossimo modulo) impareremo invece a partire da un punto
+                qualunque della superficie e a ``scendere'' verso il minimo un piccolo passo
+                alla volta --- utile quando la formula chiusa non è più praticabile (lo
+                vedremo nei limiti, verso la fine di oggi).
+        \end{itemize}
+  \item Sottolineare che il problema che i due metodi risolvono è \emph{identico}
+        (minimizzare la stessa $J$): cambia solo la strategia di risoluzione.
+\end{enumerate}
+
+\section{Risolvere: la Normal Equation \tempo{6 min}}
+\msg{Con una feature, le classiche formule di pendenza/intercetta; con $d$ feature, la
+Normal Equation $\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf y$ --- soluzione in
+forma chiusa, valida per qualunque $d$.}
+\dire
+\begin{enumerate}
+  \item Presentare prima il caso a una feature: le formule di $\theta_1$ (covarianza su
+        varianza) e $\theta_0$ (media di $y$ meno pendenza per media di $x$) --- sono le
+        classiche formule di regressione lineare semplice che si vedono anche in un corso
+        di statistica di base.
+  \item Passare al caso generale con $d$ feature: la Normal Equation,
+        $\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf y$. Farla scrivere per intero
+        alla lavagna/sulla slide, indicando le dimensioni di ogni pezzo.
+  \item Insistere su ``soluzione in forma chiusa'': non c'è nessuna iterazione, nessun
+        parametro di apprendimento da regolare --- si risolve un sistema lineare una volta
+        sola e si ottiene il $\boldsymbol\theta$ ottimo esatto (a meno di errori numerici).
+  \item Dire che vale per \emph{qualunque} numero di feature $d$: la stessa formula
+        useremo fra poco con 1 sola feature (a mano, in NumPy) e più avanti con 9
+        descrittori (FreeSolv) --- è il filo conduttore fra teoria e laboratorio.
+  \item Annunciare che la slide successiva mostra \emph{da dove viene} questa formula, per
+        chi vuole capire (non solo usare) il risultato.
+\end{enumerate}
+
+\section{Derivazione esplicita della Normal Equation \tempo{8 min}}
+\msg{Si scrive l'MSE in forma matriciale, si annulla il gradiente, si ottiene il sistema
+$X_b^\top X_b\,\boldsymbol\theta=X_b^\top\mathbf y$: è la stessa condizione di
+ortogonalità vista geometricamente due slide fa, ora scritta in formule.}
+\dire
+\begin{enumerate}
+  \item Avvisare che questa slide è più densa e va presa con calma, passando le tre righe
+        una alla volta, non tutte insieme.
+  \item \textbf{Prima riga:} riscrivere l'MSE come norma al quadrato del vettore dei
+        residui, $J(\boldsymbol\theta)=\tfrac1n\lVert X_b\boldsymbol\theta-\mathbf
+        y\rVert^2$, ed espanderla come prodotto scalare del vettore residuo con se stesso.
+        È la stessa definizione di due slide fa, solo scritta in notazione matriciale
+        compatta.
+  \item \textbf{Seconda riga:} calcolare il gradiente rispetto a $\boldsymbol\theta$ e
+        imporre che sia nullo (condizione necessaria per un minimo di una funzione liscia).
+        Non serve rifare tutta l'algebra della derivata a lezione: basta dire che è un
+        calcolo standard di calcolo matriciale (regola della catena sulla norma al
+        quadrato).
+  \item \textbf{Terza riga:} il gradiente nullo porta al sistema
+        $X_b^\top X_b\,\boldsymbol\theta=X_b^\top\mathbf y$, da cui, invertendo $X_b^\top
+        X_b$ (assumendo che sia invertibile), si ottiene esattamente la Normal Equation
+        della slide precedente.
+  \item Spiegare perché il punto a gradiente nullo è il minimo \emph{globale} e non un
+        punto sella o un minimo locale: perché $J$ è convessa (l'abbiamo visto due slide
+        fa, il paraboloide) --- per una funzione convessa, gradiente nullo implica minimo
+        globale, punto.
+  \item Il collegamento più importante della slide: la condizione
+        $X_b^\top(X_b\boldsymbol\theta-\mathbf y)=0$ è \emph{esattamente} la condizione di
+        perpendicolarità dei residui vista nella slide geometrica. Vale la pena tornare
+        indietro con lo sguardo (o a voce) a quella slide: due percorsi --- uno geometrico,
+        uno algebrico --- arrivano alla stessa condizione di ottimo.
+\end{enumerate}
+\libro{Cap.~4: il libro presenta la stessa derivazione (in forma leggermente diversa, via
+calcolo diretto) subito prima di introdurre la Normal Equation in codice.}
+
+\subsection{Parte 2 --- Implementazione}
+
+\section{Separatore --- Parte 2} Annunciare: ``ora scriviamo tutto questo in codice, prima a
+mano, poi con i pacchetti''.
+
+\section{In codice (1): la Normal Equation ``a mano'' in NumPy \tempo{7 min}}
+\msg{La formula della slide precedente diventa letteralmente una riga di NumPy:
+\texttt{np.linalg.inv(X\_b.T @ X\_b) @ X\_b.T @ y}.}
+\dire
+\begin{enumerate}
+  \item Introdurre il dataset in codice: \texttt{X} è la colonna con il numero di carboni
+        (8 righe, 1 colonna), \texttt{y} sono le temperature di ebollizione --- gli stessi
+        dati della slide ``L'esempio guida''.
+  \item Spiegare \texttt{add\_dummy\_feature}: aggiunge la colonna di 1 davanti a \texttt{X},
+        trasformando $[x]$ in $[1,x]$ --- è esattamente il trucco $\mathbf x_b$ visto due
+        slide fa, ora reso concreto in codice.
+  \item Leggere la riga della Normal Equation termine per termine: \texttt{.T} traspone,
+        \texttt{@} è il prodotto matriciale, \texttt{np.linalg.inv} inverte la matrice. È la
+        traduzione letterale, simbolo per simbolo, della formula appena derivata.
+  \item Eseguire la cella dal vivo e leggere il risultato: \texttt{theta = [42.24, 19.05]}.
+  \item Interpretare fisicamente i numeri: intercetta $42.2\,^\circ$C (temperatura di
+        ebollizione ``base'' estrapolata a zero atomi di carbonio, un'estrapolazione, non
+        un valore fisicamente osservabile) e pendenza $19.05\,^\circ$C per atomo di
+        carbonio aggiunto --- coerente con l'intuizione fisica anticipata sulla slide
+        dell'esempio guida.
+\end{enumerate}
+\libro{Cap.~4: \texttt{np.linalg.inv(X\_b.T @ X\_b) @ X\_b.T @ y} è lo stesso codice
+mostrato dal libro per la Normal Equation.}
+
+\section{In codice (2): vie numeriche più robuste \tempo{5 min}}
+\msg{\texttt{inv(X\^{}T X)} è fragile con colonne quasi collineari; le librerie usano la
+SVD (\texttt{lstsq}/\texttt{pinv}), più stabili, stesso risultato.}
+\dire
+\begin{enumerate}
+  \item Motivare il problema: se due colonne di $X_b$ sono quasi proporzionali fra loro
+        (feature quasi ridondanti, tema già visto in M1), la matrice $X_b^\top X_b$ diventa
+        quasi singolare e la sua inversione numerica diventa instabile (piccoli errori di
+        arrotondamento vengono amplificati).
+  \item Presentare \texttt{np.linalg.lstsq}: risolve il problema dei minimi quadrati
+        \emph{senza} calcolare esplicitamente un'inversa, usando la decomposizione ai
+        valori singolari (SVD) --- più stabile numericamente.
+  \item Presentare \texttt{np.linalg.pinv}: la pseudo-inversa di Moore--Penrose, che esiste
+        \emph{sempre} (anche quando $X_b^\top X_b$ non è invertibile in senso stretto).
+  \item Eseguire la cella e verificare che \texttt{inv}, \texttt{lstsq} e \texttt{pinv}
+        diano lo stesso risultato \texttt{[42.24, 19.05]} su questo dataset ben
+        condizionato --- la differenza si vedrebbe con dati quasi collineari, non qui.
+  \item Anticipare: è esattamente quello che fa \texttt{scikit-learn} internamente, come
+        vedremo nella prossima slide.
+\end{enumerate}
+\dom{``Cosa fa il parametro \texttt{rcond}?'' --- È una soglia sui valori singolari
+piccoli: quelli sotto soglia vengono trattati come zero (rumore numerico) invece che
+invertiti, evitando di amplificare instabilità.}
+
+\section{In codice (3): lo stesso con scikit-learn \tempo{5 min}}
+\msg{\texttt{LinearRegression().fit(X,y)} fa la stessa minimizzazione; \texttt{intercept\_}
+e \texttt{coef\_} sono esattamente \texttt{theta}.}
+\dire
+\begin{enumerate}
+  \item Mostrare le tre righe canoniche di scikit-learn: creare il modello
+        (\texttt{LinearRegression()}), addestrarlo (\texttt{.fit(X,y)}), leggere i
+        parametri appresi.
+  \item Far notare la corrispondenza uno-a-uno con quanto già calcolato a mano:
+        \texttt{intercept\_} $\to$ 42.24 ($\theta_0$), \texttt{coef\_} $\to$ [19.05]
+        ($\theta_1$) --- \emph{stessi} numeri delle due slide di codice precedenti.
+  \item Eseguire \texttt{predict([[9]])} per predire l'ebollizione dell'1-nonanolo (9
+        atomi di carbonio, non nel training set): $\approx213.7\,^\circ$C. Far notare che è
+        un'\emph{estrapolazione} (oltre il range di dati visti, 1--8 carboni) --- un
+        concetto da tenere a mente quando si userà il modello fuori dal dominio di training.
+  \item Chiudere con il messaggio filosofico della Parte 2: i pacchetti
+        \emph{automatizzano}, non ``nascondono'', la matematica --- \texttt{fit} fa
+        esattamente la stessa minimizzazione dell'MSE vista nella derivazione.
+\end{enumerate}
+
+\section{A mano vs pacchetti: che cosa abbiamo imparato \tempo{4 min}}
+\msg{Tabella riassuntiva: \texttt{inv} per capire, \texttt{lstsq}/\texttt{pinv} per la
+robustezza, \texttt{LinearRegression} per la pratica --- sempre lo stesso
+$\boldsymbol\theta$.}
+\dire Percorrere la tabella riga per riga collegandola esplicitamente alle tre slide di
+codice appena viste: \texttt{inv(...)} è la formula ``da manuale'' (slide di codice 1, per
+capire il meccanismo); \texttt{lstsq}/\texttt{pinv} sono la via robusta via SVD (slide di
+codice 2, usata internamente dalle librerie); \texttt{LinearRegression} è l'API pronta e
+testata (slide di codice 3, quella da usare in pratica). Chiudere leggendo la frase in
+corsivo: tutti e tre i metodi danno lo \emph{stesso} $\boldsymbol\theta$, cambia solo lo
+strumento, non la matematica sottostante --- chiusura naturale della Parte 2.
+
+\subsection{Parte 3 --- Valutazione}
+
+\section{Separatore --- Parte 3} Annunciare: ``abbiamo un modello che si addestra; ora
+impariamo a dire se è \emph{buono}''.
+
+\section{Perché valutare su dati nuovi \tempo{6 min}}
+\msg{Un modello può memorizzare il training e sembrare perfetto ma fallire su dati nuovi;
+per una stima onesta serve dividere in training/validation/test.}
+\dire
+\begin{enumerate}
+  \item Ricollegarsi esplicitamente a M0: l'overfitting non è solo un rischio teorico, vale
+        anche per un modello ``semplice'' come la regressione lineare, specialmente con
+        poche osservazioni e molte feature.
+  \item Spiegare perché l'errore calcolato sugli \emph{stessi} dati usati per addestrare è
+        un indicatore ottimistico e potenzialmente ingannevole: il modello è stato scelto
+        apposta per andare bene su quei dati.
+  \item Presentare la tripartizione training/validation/test e il ruolo di ciascuna parte:
+        training per stimare i parametri, validation per scegliere fra modelli/iperparametri
+        diversi, test per la stima finale, onesta, su dati mai visti né per addestrare né
+        per scegliere.
+  \item Leggere il diagramma a barre colorate: la porzione training è la più grande, poi
+        validation, poi test --- proporzioni tipiche (es. 60/20/20 o simili).
+  \item Anticipare che oggi, con la sola Normal Equation (nessun iperparametro da
+        scegliere), useremo principalmente training e test; la validation e la
+        cross-validation diventeranno centrali in M4, quando compariranno iperparametri di
+        regolarizzazione da scegliere.
+  \item Chiudere con il messaggio guida: ciò che conta davvero è la \alert{generalizzazione}
+        --- la prestazione su dati nuovi --- non l'errore sul training.
+\end{enumerate}
+\libro{Cap.~2 (Create a Test Set), stessa logica di separazione train/test.}
+
+\section{Valutare le performance: i criteri \tempo{7 min}}
+\msg{RMSE (errore tipico, unità di $y$), MAE (robusto agli outlier), $R^2$
+(adimensionale, frazione di varianza spiegata) --- tre modi complementari di riassumere
+quanto un modello sbaglia.}
+\dire
+\begin{enumerate}
+  \item Introdurre RMSE: radice della media dei quadrati dei residui --- stessa formula
+        della funzione di costo $J$ vista in teoria, solo con la radice quadrata per
+        riportarla nelle stesse unità fisiche di $y$ (gradi, kcal/mol, a seconda del
+        problema).
+  \item Introdurre MAE: media del \emph{valore assoluto} dei residui, senza elevare al
+        quadrato --- per questo motivo pesa meno gli errori grandi rispetto all'RMSE, è più
+        robusta agli outlier.
+  \item Introdurre $R^2$: quanta parte della varianza di $y$ il modello riesce a spiegare
+        rispetto a un modello banale che predice sempre la media. $R^2=1$ è la predizione
+        perfetta, $R^2=0$ equivale a predire sempre $\bar y$; $R^2$ negativo (possibile) è
+        peggio della media.
+  \item Spiegare la regola pratica riassunta nel blocco ``Quando usarli'': RMSE e MAE
+        hanno le stesse unità di $y$, quindi rispondono alla domanda ``di quanto sbaglio in
+        media, in gradi/kcal/mol''; se RMSE è molto più grande di MAE, è il segnale che ci
+        sono outlier importanti (il quadrato li penalizza di più); $R^2$ invece è
+        adimensionale, quindi utile per confrontare modelli anche su target diversi.
+  \item Anticipare la prossima slide: vedremo un esempio numerico piccolissimo che rende
+        concreta la differenza RMSE/MAE, prima di tornare al codice.
+\end{enumerate}
+\libro{Géron, Cap.~2 (\emph{Select a Performance Measure}): stessa terna di metriche.}
+
+\section{RMSE vs MAE: un esempio numerico \tempo{5 min}}
+\msg{Quattro errori $1,1,1,5$: MAE$=2.0$, RMSE$=\sqrt7\approx2.65$ --- l'outlier pesa molto
+di più sull'RMSE.}
+\dire
+\begin{enumerate}
+  \item Presentare le quattro predizioni con i rispettivi errori assoluti: tre casi con
+        errore 1, un quarto caso (un outlier) con errore 5.
+  \item Far calcolare la MAE a voce insieme alla classe: $(1+1+1+5)/4=2.0$ --- una media
+        semplice degli errori assoluti.
+  \item Far calcolare (o mostrare) la RMSE: la somma dei quadrati è $1+1+1+25=28$, diviso 4
+        fa 7, la radice di 7 è $\approx2.65$. Far notare come il singolo errore da 5
+        contribuisca da solo 25 su 28 alla somma dei quadrati --- domina completamente il
+        risultato.
+  \item Tirare la conclusione diagnostica: confrontare RMSE e MAE sullo stesso modello è un
+        modo rapido, senza guardare ogni singolo residuo, per capire se ci sono outlier
+        importanti che il quadrato sta penalizzando pesantemente.
+  \item Collegare in avanti: useremo esattamente questa coppia di metriche (più $R^2$) sia
+        sull'esempio degli alcoli sia, più avanti, su FreeSolv.
+\end{enumerate}
+
+\section{In codice (4): le metriche e il risultato \tempo{5 min}}
+\msg{\texttt{mean\_squared\_error}, \texttt{mean\_absolute\_error}, \texttt{r2\_score}
+applicate al modello degli alcoli: $R^2=0.999$, quasi perfetto.}
+\dire
+\begin{enumerate}
+  \item Mostrare l'import delle tre funzioni da \texttt{sklearn.metrics} --- una per ogni
+        metrica appena definita in teoria.
+  \item Eseguire \texttt{y\_hat = lin.predict(X)}: le predizioni del modello allenato sugli
+        stessi dati di training (per ora; sul test set vero lo faremo con FreeSolv).
+  \item Eseguire dal vivo le tre metriche e leggere i risultati: RMSE $\approx1.7\,^\circ$C,
+        MAE $\approx1.4\,^\circ$C, $R^2\approx0.999$.
+  \item Interpretare il risultato quasi perfetto: la relazione fra numero di carboni e
+        punto di ebollizione, per questa piccola serie omologa di alcoli, \emph{è}
+        genuinamente quasi lineare --- non è un caso, è il motivo per cui è stato scelto
+        come esempio guida.
+  \item Sottolineare il punto pedagogico più importante della slide: le \emph{stesse tre
+        righe di codice}, senza modifiche, verranno riusate identiche sul caso reale
+        FreeSolv più avanti --- cambiano i dati, non il codice.
+\end{enumerate}
+
+\section{Leggere i residui \tempo{6 min}}
+\msg{Oltre alle metriche riassuntive, si guarda la distribuzione dei residui: centrata su
+0, senza struttura, dispersione $\approx$ RMSE --- questo è un buon modello.}
+\dire
+\begin{enumerate}
+  \item Spiegare perché una singola metrica (RMSE, MAE, $R^2$) non basta: due modelli
+        possono avere lo stesso RMSE ma comportarsi in modo molto diverso, ad esempio uno
+        con errori distribuiti a caso e un altro con un bias sistematico (sempre sotto o
+        sempre sopra) su un sottoinsieme di molecole.
+  \item Definire cosa guardare nell'istogramma dei residui ($\hat y_i-y_i$ per ogni
+        molecola): un buon modello ha residui centrati intorno allo 0 (nessun bias
+        sistematico) e senza struttura evidente (non, ad esempio, tutti positivi per le
+        molecole piccole e tutti negativi per quelle grandi).
+  \item Far notare che la dispersione (larghezza) dell'istogramma è coerente con l'RMSE
+        calcolato numericamente --- sono due modi di guardare la stessa informazione, uno
+        numerico e uno visivo.
+  \item Spiegare cosa segnalano code o asimmetrie nella distribuzione: gruppi di molecole
+        sistematicamente peggio predette (magari con una chimica particolare non ben
+        catturata dai descrittori) oppure non-linearità nella vera relazione che il modello
+        lineare non riesce a catturare.
+  \item Anticipare: l'istogramma dei residui del modello FreeSolv (nel laboratorio, fra
+        poche slide) avrà la stessa forma di lettura --- questa è la prima occasione in cui
+        introdurre lo strumento diagnostico, il laboratorio lo riutilizzerà.
+\end{enumerate}
+
+\subsection{Parte 4 --- Laboratorio FreeSolv}
+
+\section{Separatore --- Parte 4} Segnalare il cambio di registro: da qui in poi tutto quello
+visto in teoria e in codice si applica a un caso \emph{reale} dei materiali. È un buon
+momento per un brevissimo stacco (30 secondi) prima di entrare nel laboratorio.
+
+\section{Dal caso semplice al caso reale \tempo{5 min}}
+\msg{Stesso modello, stessa Normal Equation, stesse tre metriche --- ora con $d=9$
+descrittori invece di 1: QSPR per $\Delta G_{hyd}$ su FreeSolv.}
+\dire
+\begin{enumerate}
+  \item Fare il bilancio di quanto già sappiamo: un solo modello (regressione lineare), una
+        sola equazione per risolverlo (Normal Equation), tre metriche per valutarlo --- e
+        funziona per qualunque numero di feature, come ribadito più volte in teoria. Ora lo
+        mettiamo alla prova.
+  \item Presentare FreeSolv: circa 397 molecole organiche piccole, ciascuna con
+        $\Delta G_{hyd}$ (energia libera di idratazione) sia \alert{sperimentale} sia
+        \alert{calcolata da simulazione} --- il dataset ``a due angoli'' già annunciato in
+        M0, qui usato per la prima volta con numeri veri.
+  \item Introdurre il compito concreto (QSPR, Quantitative Structure-Property Relationship):
+        predire $\Delta G_{hyd}$ sperimentale a partire dai 9 descrittori RDKit costruiti in
+        M1 (MolWt, MolLogP, TPSA, \dots).
+  \item Leggere la figura della distribuzione del target: la maggior parte dei valori è
+        negativa (idratazione favorevole, energeticamente conveniente), con una coda di
+        molecole più idrofobiche.
+\end{enumerate}
+\dom{``Cos'è $\Delta G_{hyd}$, fisicamente?'' --- L'energia libera di trasferire la
+molecola dal vuoto (o dal gas) all'acqua; più negativa significa più favorevole
+energeticamente, cioè la molecola ``preferisce'' stare in acqua (più idrofila).}
+
+\section{Laboratorio (1): caricare i dati e costruire le feature \tempo{5 min}}
+\msg{\texttt{pd.read\_csv} carica FreeSolv; \texttt{featurize} è la stessa funzione di M1,
+riusata senza modifiche.}
+\dire
+\begin{enumerate}
+  \item Mostrare \texttt{pd.read\_csv} sul file \texttt{FreeSolv\_SAMPL.csv}: colonne
+        \texttt{iupac}, \texttt{smiles}, \texttt{expt} (sperimentale), \texttt{calc}
+        (simulazione) --- la stessa struttura di dataset ``tabella (SMILES, target)'' vista
+        concettualmente in M1.
+  \item Sottolineare esplicitamente che la funzione \texttt{featurize} è \emph{copiata
+        identica} da M1: stesso RDKit, stessi 9 descrittori (MolWt, MolLogP, TPSA,
+        NumHDonors, MolMR, \dots). Non stiamo inventando niente di nuovo qui, stiamo
+        riusando lavoro già fatto.
+  \item Spiegare che applicando \texttt{featurize} a ogni riga del dataframe si costruisce
+        la matrice $X$ (397 righe $\times$ 9 colonne) --- esattamente la matrice $X_b$ (meno
+        la colonna di 1, che aggiungeremo dopo) di cui si parla dalla teoria in poi.
+  \item Il target $y$ per ora è la colonna \texttt{expt} (il valore sperimentale); la
+        colonna \texttt{calc} tornerà utile più avanti per il confronto ML vs simulazione.
+\end{enumerate}
+
+\section{Laboratorio (2): train/test e standardizzazione \tempo{6 min}}
+\msg{\texttt{train\_test\_split} per una stima onesta; \texttt{StandardScaler} adattato
+\emph{solo} sul training, per evitare data leakage.}
+\dire
+\begin{enumerate}
+  \item Applicare concretamente quanto detto in teoria sulla valutazione: dividere il
+        dataset in training (75\%) e test (25\%) con \texttt{train\_test\_split}, fissando
+        \texttt{random\_state=42} per la riproducibilità (stesso split ogni volta che si
+        rilancia il notebook).
+  \item Motivare \texttt{StandardScaler}: i 9 descrittori hanno scale molto diverse fra
+        loro (MolWt è nell'ordine delle centinaia, TPSA nelle decine, NumHDonors è un
+        piccolo intero) --- senza normalizzare, i coefficienti della regressione non
+        sarebbero direttamente confrontabili in ampiezza (rilevante due slide più avanti,
+        quando si guarderà quali descrittori contano di più).
+  \item \textbf{Punto critico da sottolineare con enfasi:} lo scaler si adatta
+        (\texttt{.fit}) \emph{solo} sul training set, poi si applica (\texttt{.transform})
+        sia al training sia al test. Spiegare concretamente cosa succederebbe sbagliando
+        (fit su tutto il dataset prima dello split): la media e la deviazione standard
+        userebbero informazione statistica presa anche dal test set, che quindi non
+        sarebbe più genuinamente ``non visto'' --- un caso concreto di \emph{data leakage}.
+  \item Collegare a M0/M1: questa disciplina (mai far ``sbirciare'' il test set durante il
+        preprocessing) vale sempre, non solo qui, ed è uno degli errori più comuni e più
+        insidiosi nella pratica del ML.
+\end{enumerate}
+\libro{Cap.~2: la stessa disciplina fit-solo-su-training è illustrata con
+\texttt{Pipeline} e \texttt{StandardScaler}.}
+
+\section{Laboratorio (3): Normal Equation a mano = scikit-learn \tempo{5 min}}
+\msg{Lo stesso codice della Parte 2, ora su 9 colonne invece di 1; \texttt{np.allclose}
+conferma che i coefficienti coincidono.}
+\dire
+\begin{enumerate}
+  \item Far notare che il codice è \emph{letteralmente identico} a quello mostrato nella
+        Parte 2 (slide di codice 1 e 3): \texttt{add\_dummy\_feature}, poi
+        \texttt{np.linalg.inv(...)}, poi \texttt{LinearRegression().fit(...)}. L'unica
+        differenza è che \texttt{X\_tr\_s} ora ha 9 colonne invece di 1.
+  \item Eseguire la cella e mostrare \texttt{np.allclose(lin.coef\_, theta[1:])} $\to$
+        \texttt{True}: la conferma sperimentale che il calcolo a mano e scikit-learn danno
+        gli stessi coefficienti anche con più feature.
+  \item Insistere sul messaggio pedagogico: non c'è nulla di concettualmente nuovo qui
+        rispetto all'esempio degli alcoli; è la stessa identica matematica, semplicemente
+        applicata a un problema con più variabili in ingresso.
+\end{enumerate}
+
+\section{Laboratorio (4): il risultato sul test set \tempo{7 min}}
+\msg{RMSE $=1.42$ kcal/mol, MAE $=1.14$, $R^2=0.81$ sul test set --- un modello lineare
+con 9 descrittori spiega l'81\% della varianza di una proprietà fisica reale.}
+\dire
+\begin{enumerate}
+  \item Presentare i tre numeri sul \emph{test set} (non sul training: qui la disciplina
+        train/test/valutazione onesta viene applicata per la prima volta su un caso reale).
+  \item Dare il senso fisico delle unità: kcal/mol è l'unità naturale per un'energia libera
+        --- un RMSE di 1.42 kcal/mol significa che, in media, il modello sbaglia di poco più
+        di una kcal/mol nella stima di $\Delta G_{hyd}$.
+  \item Commentare $R^2=0.81$: un modello \emph{lineare}, con solo 9 descrittori
+        interpretabili (non migliaia di parametri), spiega l'81\% della varianza di una
+        proprietà termodinamica reale --- un risultato notevole per la semplicità dello
+        strumento usato.
+  \item Leggere il parity plot: l'asse orizzontale è il valore sperimentale, quello
+        verticale la predizione; una nuvola di punti stretta intorno alla diagonale indica
+        buon accordo. Individuare a voce gli outlier visibili (i punti più lontani dalla
+        diagonale) come le molecole su cui il modello lineare fatica di più.
+  \item Collegare alla slide dei residui vista in teoria: lo stesso tipo di lettura
+        (centratura, dispersione, outlier) si applica identico qui.
+\end{enumerate}
+\dom{``RMSE$=1.42$ è un buon risultato?'' --- Ragionevole per un modello lineare così
+semplice; il confronto più informativo arriva fra due slide, quando lo mettiamo accanto
+all'errore della simulazione fisica sullo stesso identico test set.}
+
+\section{Laboratorio (5): quali descrittori contano? \tempo{7 min}}
+\msg{Con feature standardizzate, l'ampiezza del coefficiente $\approx$ importanza: TPSA e
+donatori H favoriscono l'idratazione, LogP la ostacola --- il modello riscopre la fisica.}
+\dire
+\begin{enumerate}
+  \item Spiegare perché i coefficienti sono ora confrontabili in ampiezza: essendo state
+        standardizzate (media 0, varianza 1, dalla slide 2 del laboratorio), tutte le
+        feature sono sulla stessa scala, quindi un coefficiente più grande in valore
+        assoluto corrisponde davvero a un effetto più forte sulla predizione, non solo a
+        un'unità di misura diversa.
+  \item Leggere il grafico a barre dei coefficienti, individuando i due segni: TPSA
+        (superficie polare) e numero di donatori di legami a idrogeno hanno coefficiente
+        \emph{negativo} $\to$ spingono $\Delta G_{hyd}$ verso valori più negativi, cioè
+        idratazione più favorevole. Fisicamente sensato: gruppi polari e capaci di legami a
+        idrogeno interagiscono bene con l'acqua.
+  \item Leggere il segno opposto per MolLogP (lipofilicità): coefficiente positivo, spinge
+        $\Delta G_{hyd}$ verso valori meno negativi (idratazione meno favorevole) --- di
+        nuovo coerente con l'intuizione chimica: molecole più lipofile ``preferiscono'' non
+        stare in acqua.
+  \item Il messaggio pedagogico più forte della slide: il modello non ha ricevuto nessuna
+        informazione di chimica fisica esplicita, ha \emph{riscoperto da solo}, guardando
+        solo i dati, una relazione struttura-proprietà che è ben nota in chimica. È il
+        payoff della scelta (fatta in M1) di partire da descrittori fisicamente
+        interpretabili invece che da feature opache.
+  \item Aggiungere una nota di cautela, in continuità con M1: se due descrittori fossero
+        fortemente correlati fra loro (ridondanza, vista in M1), l'interpretazione dei
+        singoli coefficienti diventerebbe meno affidabile --- tema che riprenderemo con la
+        regolarizzazione in M4.
+\end{enumerate}
+
+\section{Laboratorio (6): stesso osservabile, due angoli \tempo{8 min}}
+\msg{Sullo stesso test set: ML (RMSE 1.42, $R^2$ 0.81) vs simulazione (RMSE 1.24, $R^2$
+0.86) --- la fisica è più accurata ma costosa, il modello lineare ci arriva vicino quasi
+gratis.}
+\dire
+\begin{enumerate}
+  \item Ricordare che FreeSolv riporta anche la colonna \texttt{calc}: $\Delta G_{hyd}$
+        stimata da una simulazione di free energy alchemica (dinamica molecolare), un
+        calcolo fisicamente rigoroso ma computazionalmente costoso (ore o giorni per
+        molecola, a seconda dell'accuratezza).
+  \item Presentare la tabella di confronto sullo \emph{stesso} test set: il modello ML
+        (RMSE 1.42, $R^2$ 0.81) contro la simulazione (RMSE 1.24, $R^2$ 0.86). Notare che
+        sono confrontati contro lo stesso riferimento sperimentale, quindi il confronto è
+        equo.
+  \item Sottolineare che la differenza è reale ma \emph{piccola}: la simulazione è più
+        accurata, come atteso (è un calcolo fisico esplicito), ma il modello lineare --- che
+        costa sostanzialmente nulla da valutare una volta addestrato --- ci arriva molto
+        vicino.
+  \item Questo è il momento per richiamare esplicitamente il tema-guida annunciato fin da
+        M0: la \emph{stessa osservabile fisica} vista da due angoli complementari, quello
+        della simulazione (esplicita, costosa, accurata) e quello data-driven (surrogato,
+        economico, quasi altrettanto accurato in questo caso). Non è il ML contro la
+        simulazione: è il ML che \emph{sfrutta} i dati che la simulazione (e l'esperimento)
+        hanno prodotto.
+  \item Leggere il parity plot della simulazione accanto a quello ML (slide precedente) se
+        utile per il confronto visivo diretto.
+\end{enumerate}
+\dom{``Quindi il ML batte la simulazione?'' --- No, la complementa: qui il ML può esistere
+solo perché la simulazione (e l'esperimento) hanno prodotto i dati con cui addestrarlo.
+L'idea è usare il surrogato quando serve velocità (screening di molte molecole) e riservare
+la simulazione ai casi che contano davvero o per verificare il surrogato.}
+
+\section{Laboratorio (7): i limiti della Normal Equation \tempo{6 min}}
+\msg{Costo $\mathcal{O}(d^3)$ e instabilità con feature collineari: motivano il passaggio
+alla discesa del gradiente in M3.}
+\dire
+\begin{enumerate}
+  \item Introdurre \texttt{np.linalg.cond} come strumento diagnostico: misura il numero di
+        condizionamento della matrice $X_b^\top X_b$ --- un valore alto segnala una matrice
+        vicina alla singolarità, quindi un'inversione numericamente rischiosa.
+  \item Spiegare il primo limite: invertire $X_b^\top X_b$ costa $\mathcal O(d^3)$
+        operazioni. Con $d=9$ (oggi) è istantaneo; ma con centinaia o migliaia di feature
+        (si pensi ai fingerprint di M1, 1024--2048 bit) diventa proibitivo.
+  \item Spiegare il secondo limite, collegandosi esplicitamente a M1: feature
+        \alert{collineari} (descrittori fortemente correlati) rendono la matrice quasi
+        singolare, e l'inversione diventa numericamente instabile --- piccoli cambiamenti
+        nei dati possono produrre grandi cambiamenti nei coefficienti stimati.
+  \item Spiegare il terzo limite: la Normal Equation richiede di costruire e invertire
+        un'intera matrice in memoria; con dataset che non ci stanno in RAM, semplicemente
+        non è applicabile.
+  \item Presentare il blocco conclusivo come vero e proprio gancio al modulo successivo:
+        la discesa del gradiente (M3) risolve lo stesso problema di minimizzazione di $J$
+        in modo iterativo e scalabile, senza mai invertire una matrice --- ``scende'' lungo
+        la superficie di costo vista in teoria invece di risolvere il sistema in un colpo
+        solo. Vale la pena chiudere qui con un tono di attesa per il prossimo modulo.
+\end{enumerate}
+\libro{Cap.~4: il libro passa esplicitamente alla Gradient Descent subito dopo aver
+discusso questi stessi limiti della Normal Equation.}
+
+\subsection{Parte 5 --- Sintesi}
+
+\section{Separatore --- Parte 5} Ultimo cambio di passo: si tira il filo di tutta la
+lezione, dalla teoria al laboratorio.
+
+\section{Il laboratorio in sintesi \tempo{3 min}}
+\msg{Parte A (capire l'algoritmo sugli alcoli) e Parte B (applicarlo a FreeSolv): stesso
+schema, dati diversi.}
+\dire Ripercorrere rapidamente le due colonne della slide: nella Parte A del notebook si
+sono visti i dati, la Normal Equation a mano, \texttt{lstsq}/\texttt{pinv},
+\texttt{LinearRegression}, le tre metriche --- tutto quello coperto nella Parte 2/3 di
+oggi. Nella Parte B si sono visti caricamento e featurization, train/test e scaling,
+verifica a mano = sklearn, metriche + parity + coefficienti, confronto ML vs simulazione e
+condizionamento --- tutta la Parte 4 di oggi. Segnalare gli esercizi suggeriti (sottoinsieme
+di feature, senza scaling, fingerprint al posto dei descrittori, cross-validation) come
+compiti per consolidare a casa o nelle ore di laboratorio dedicate.
+
+\section{Da ricordare di oggi \tempo{4 min}}
+\msg{Quattro messaggi: minimizzare l'MSE con residui ortogonali; Normal Equation in forma
+chiusa (a mano = sklearn); valutare con RMSE/MAE/$R^2$ + residui; su FreeSolv vicini alla
+simulazione, con limiti che aprono la porta a M3.}
+\dire Leggere i quattro punti della slide uno per uno, collegando ciascuno esplicitamente
+al momento della lezione in cui è stato costruito: (1) la funzione di costo e
+l'interpretazione geometrica dei residui (Parte 1); (2) la Normal Equation, derivata e poi
+implementata in tre modi equivalenti (Parti 1--2); (3) le tre metriche e la lettura dei
+residui (Parte 3); (4) il risultato su FreeSolv, il confronto con la simulazione, e i
+limiti che motivano il prossimo modulo (Parte 4).
+
+\section{Testo consigliato \tempo{2 min}}
+\msg{Géron, Cap.~4 (Training Models) per la regressione lineare e Cap.~2 (Performance
+Measures) per le metriche; si lancia M3.}
+\dire Indicare i due capitoli come riferimento per chi vuole rivedere la teoria con calma.
+Chiudere annunciando il titolo del prossimo modulo: M3, la discesa del gradiente --- lo
+stesso problema di oggi, risolto in modo iterativo invece che in forma chiusa.
+\libro{A.~Géron, \emph{Hands-On Machine Learning}, O'Reilly --- Cap.~4 e Cap.~2.}
+
+\vspace{1em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Promemoria di ritmo.} Con la narrazione passo-passo qui sopra, le sole Parti 1--3
+(slide 4--22, teoria + implementazione + valutazione) valgono da sole $\sim$95 minuti:
+bastano per una lezione di 90 minuti anche fermandosi prima del laboratorio. Cuore
+concettuale assoluto: slide 6 (geometria), 9 (superficie di costo), 11 (derivazione), 20
+(RMSE vs MAE). Se si prosegue con la Parte 4 (laboratorio, slide 24--31, altri
+$\sim$50 minuti), portare il totale vicino alle 2h30: in tal caso comprimere leggermente
+29 (coefficienti) e 33 (sintesi lab) se il tempo stringe. Tutte le slide di codice vanno
+eseguite dal vivo, non solo lette.}}
+
+\end{document}

@@ -1,0 +1,260 @@
+\documentclass[11pt,a4paper]{article}
+
+% MaterIA Molecolare — Guida del relatore, Modulo M0 (versione estesa, 38 slide)
+% Rev. luglio 2026: riallineata alla nuova struttura di slide_M0.tex
+% (slide organizzative in apertura, stile grafico "pulito").
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+\setlist{nosep,leftmargin=1.4em}
+
+\titleformat{\section}{\color{matblue}\normalsize\bfseries}{Slide \thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.3em}
+\titleformat{\subsection}{\color{mataccent}\large\bfseries}{}{0pt}{}
+
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{matgray}MaterIA Molecolare — M0}
+\rhead{\small\color{matgray}Guida del relatore}
+\cfoot{\small\color{matgray}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\msg}[1]{\par\smallskip\noindent{\color{mataccent}\textbf{Messaggio chiave.}} #1\par}
+\newcommand{\dire}[0]{\par\smallskip\noindent{\color{matblue}\textbf{Cosa dire}}\par}
+\newcommand{\libro}[1]{\par\smallskip\noindent{\color{matblue}\textbf{Aggancio al testo.}} #1\par}
+\newcommand{\dom}[1]{\par\smallskip\noindent{\color{matgray}\textbf{Domande / note.}} #1\par}
+\newcommand{\tempo}[1]{\hfill{\small\color{matgray}[$\sim$#1]}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{matblue} Guida del relatore}\\[0.3em]
+  {\large MaterIA Molecolare --- Modulo M0: Introduzione (versione estesa)}\\[0.2em]
+  {\color{matgray} Companion a \texttt{slide\_M0.pdf} (38 slide) --- Antonio De Nicola}
+\end{center}
+
+\vspace{0.5em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Struttura (rivista).} \emph{Apertura} (slide 2--7): organizzazione del corso,
+prerequisiti, mappa, stack e valutazione --- \emph{prima} di entrare nel merito, cos\`i
+gli studenti sanno subito dove sono diretti. \emph{Parte 1} (slide 9--24): introduzione
+\emph{generale} al machine learning, senza materiali. \emph{Parte 2} (slide 26--38): il
+ML applicato all'Ingegneria dei Materiali, chiusa dal riepilogo finale (non c'\`e pi\`u
+una Parte 3 separata: il corso si apre con l'organizzazione e si chiude con i messaggi
+da ricordare). Durata: $\sim$2h15. Tono: costruire intuizione, niente codice. Le slide
+separatore (bianche, solo testo blu) segnalano il cambio di registro, $\sim$10 s.}}
+
+\subsection{Apertura --- Organizzazione del corso}
+
+\section{Titolo \tempo{1 min}} Presentarsi e presentare il corso.
+
+\section{Organizzazione del corso \tempo{2 min}}
+\msg{Dare la mappa: prima il ML in generale, poi i materiali, poi il laboratorio.}
+\dire Insistere: oggi si costruisce il \emph{quadro}; i dettagli e il codice arrivano dai
+moduli successivi. Le tre voci (introduzione al ML, applicazioni ai materiali, hands-on)
+sono lo scheletro di \emph{tutto} il corso, non solo di oggi.
+
+\section{Prerequisiti \tempo{2 min}}
+\msg{Python di base + termodinamica/struttura della materia; il ML si costruisce da zero, in aula e in laboratorio.}
+\dire Rassicurare: non serve background di ML pregresso. Il metodo (lezione +
+laboratorio, caso generale $\to$ caso dei materiali, codice ``a mano'' e con i
+pacchetti) torna identico in ogni modulo.
+
+\section{La mappa del corso \tempo{3 min}}
+\msg{Ogni algoritmo di ML \`e agganciato a un caso dei materiali e a un modulo (M1--M9).}
+\dire Scorrere la tabella per righe; far notare la difficolt\`a crescente da M1 a M9 e
+che oggi (M0) \`e la sola introduzione, fuori tabella.
+
+\section{Stack software e documentazione \tempo{3 min}}
+\msg{Strumenti del corso (scikit-learn, Keras/TF2, RDKit, matminer, pymatgen, PyTorch Geometric) e dove trovare la documentazione.}
+\dire Invitare a partire sempre dalla documentazione ufficiale; nota TF1$\to$TF2 per chi
+consulta il libro di G\'eron.
+
+\section{Valutazione \tempo{3 min}}
+\msg{Progetto di laboratorio 90\%, esercitazioni in itinere 10\%.}
+\dire Il peso \`e quasi tutto sul progetto: incoraggiare a scegliere presto un tema
+vicino ai propri interessi (materiali, non necessariamente molecolare in senso stretto).
+\dom{``Individuale o di gruppo?'' --- comunicare qui la policy.}
+
+\section{Testo consigliato \tempo{2 min}}
+\msg{G\'eron come riferimento principale; un secondo testo (Roy \& Banerjee, \emph{Materials Informatics II}) per l'angolo materiali.}
+\dire Riadattiamo gli esempi di G\'eron ai materiali e portiamo il codice a TF2/Keras;
+il secondo testo copre il lato \emph{materials informatics} che G\'eron non tratta.
+
+\subsection{Parte 1 --- Introduzione al machine learning}
+
+\section{Separatore --- Parte 1} Annunciare: ``partiamo dal ML in generale, come in
+qualunque corso introduttivo''.
+
+\section{Che cos'\`e il ML \tempo{4 min}}
+\msg{Imparare dai dati invece di programmare regole; definizioni di Samuel e Mitchell.}
+\dire Leggere le due definizioni; tradurle nell'esempio spam ($T,E,P$). Il cuore \`e
+``l'esperienza $E$ = i dati''.
+\libro{Cap.~1, ``What Is Machine Learning?''.}
+
+\section{ML vs programmazione tradizionale \tempo{4 min}}
+\msg{Il ML ribalta il flusso: da ``dati+regole$\to$risposte'' a ``dati+risposte$\to$regole''.}
+\dire Commentare i due schemi: nell'approccio classico l'umano scrive le regole; nel ML
+l'algoritmo le ricava. La ``regola'' appresa \`e il \emph{modello}.
+\dom{``Le regole apprese sono interpretabili?'' --- dipende dal modello: una retta s\`i
+(M2), una rete profonda meno (M6+).}
+
+\section{Perch\'e (e quando) usare il ML \tempo{4 min}}
+\msg{Conviene per problemi complessi, regole interminabili, ambienti che cambiano, tanti dati.}
+\dire Elencare le quattro condizioni e mostrare che nei materiali valgono tutte.
+\libro{Cap.~1, ``Why Use Machine Learning?''.}
+
+\section{Esempio intuitivo: anti-spam \tempo{4 min}}
+\msg{Gli ingredienti (esempi etichettati $\to$ training $\to$ modello $\to$ predizione) sono gli stessi dei materiali.}
+\dire Raccontare il ciclo dello spam filter; far notare il parallelo esplicito col predire
+una propriet\`a.
+
+\section{I tre tipi di apprendimento --- infografica \tempo{2 min}}
+\msg{Colpo d'occhio sui tre paradigmi (supervisionato, non supervisionato, per rinforzo) prima del dettaglio.}
+\dire Lasciare un momento di lettura dell'immagine, poi annunciare che la slide
+successiva riprende gli stessi concetti in forma testuale.
+
+\section{I tre tipi di apprendimento --- dettaglio \tempo{3 min}}
+\msg{Supervisionato / non supervisionato / per rinforzo; noi facciamo il supervisionato.}
+\dire Una frase per tipo, leggendo i tre blocchi; dichiarare il focus del corso.
+\libro{Cap.~1, ``Types of ML Systems''.}
+
+\section{Apprendimento supervisionato \tempo{5 min}}
+\msg{Regressione (numero) vs classificazione (classe), con esempi quotidiani e dei materiali.}
+\dire Usare lo schemino: la retta (regressione) vs la frontiera (classificazione). Dare
+esempi materiali per entrambi.
+
+\section{Non supervisionato (cenni) \tempo{3 min}}
+\msg{Senza etichette: clustering e riduzione di dimensionalit\`a per trovare struttura.}
+\dire Spiegare il clustering con il disegnino; menzionare PCA come compressione. Useremo
+queste idee come supporto (ridondanza descrittori, M1/M4).
+
+\section{Il vocabolario del ML \tempo{4 min}}
+\msg{Fissare i termini: esempio, feature $\mathbf{x}$, label $y$, modello $f_\theta$, parametri $\theta$, training.}
+\dire Scorrere la tabella; dire che questo lessico torna identico in tutti i moduli. \`E la
+``stele di Rosetta'' del corso.
+
+\section{Come impara un modello \tempo{5 min}}
+\msg{Forma del modello $\to$ funzione di costo $\to$ minimizzazione $\to$ predizione.}
+\dire Mostrare la ``valle'' del costo: addestrare = scendere nel minimo. Anticipare M2
+(forma chiusa) e M3 (discesa del gradiente).
+
+\section{Il workflow di un progetto ML \tempo{4 min}}
+\msg{Dati $\to$ feature $\to$ modello $\to$ valutazione $\to$ uso, con iterazione.}
+\dire Percorrere la pipeline; sottolineare il ciclo (la valutazione guida il miglioramento).
+\libro{Cap.~2, ``End-to-End ML Project''.}
+
+\section{Addestramento e generalizzazione \tempo{4 min}}
+\msg{Conta la prestazione su dati nuovi: train / validation / test.}
+\dire Spiegare i tre insiemi e la regola ``il test non si tocca''. Generalizzazione = ci\`o
+che conta davvero.
+
+\section{Overfitting e underfitting \tempo{6 min}}
+\msg{Tre regimi: troppo semplice / giusto / troppo complesso (la figura a 3 pannelli).}
+\dire Commentare i pannelli: il grado 15 ``insegue il rumore''. Cerchiamo il compromesso.
+\dom{``Come capisco se sto overfittando?'' --- l'errore di validation peggiora mentre quello
+di training migliora (slide dopo).}
+
+\section{Il compromesso bias--varianza \tempo{4 min}}
+\msg{Errore di training cala sempre, quello di validation \`e a U: il minimo \`e la complessit\`a ottimale.}
+\dire Leggere la curva; nominare i rimedi (pi\`u dati, regolarizzazione, selezione feature)
+che vedremo in M4.
+
+\section{Le sfide del ML \tempo{4 min}}
+\msg{Problemi dei dati (pochi, non rappresentativi, sporchi, feature irrilevanti) e del modello (over/underfit).}
+\dire Evidenziare che nei materiali la sfida n.1 sono i dati (piccoli e costosi).
+\libro{Cap.~1, ``Main Challenges of ML''.}
+
+\section{Quanto contano i dati \tempo{3 min}}
+\msg{Spesso pi\`u dati battono algoritmi sofisticati; ma nei materiali i dati sono costosi.}
+\dire Da qui: featurization fisica, modelli semplici, riuso della simulazione. Il regime \`e
+``piccoli dati di alta qualit\`a''.
+
+\subsection{Parte 2 --- Il ML per l'Ingegneria dei Materiali}
+
+\section{Separatore --- Parte 2} ``Ora caliamo tutto questo nei materiali.''
+
+\section{Dal generale allo specifico \tempo{3 min}}
+\msg{Stesso workflow e vocabolario; cambiano dati (molecole/cristalli) e feature (descrittori).}
+\dire Porre la domanda guida: predire prima di sintetizzare/simulare?
+
+\section{Lo spazio chimico \`e enorme \tempo{5 min}}
+\msg{Troppi materiali per misurarli/simularli tutti; il ML esplora per estrapolazione.}
+\dire Il numero $10^{60}$; commentare la figura (noti / da esplorare / da predire).
+\libro{Cap.~1 (motivazione data-driven).}
+
+\section{Tre paradigmi \tempo{5 min}}
+\msg{Esperimento / simulazione (ab-initio, MD) / ML: complementari.}
+\dire Costo vs affidabilit\`a vs dominio; il ML amplifica il valore dei dati.
+\dom{``DFT o MD?'' --- DFT per propriet\`a elettroniche di piccoli sistemi, MD per scale
+maggiori e propriet\`a d'insieme.}
+
+\section{Materials informatics \tempo{4 min}}
+\msg{Usare i database esistenti per modelli struttura--propriet\`a; focus molecolare.}
+\dire Citare i database; definire QSPR/QSAR.
+
+\section{Qualche caso reale \tempo{4 min}}
+\msg{Batterie, catalisi, polimeri, farmaci/membrane: stesso workflow ovunque.}
+\dire Dare un esempio per area; far notare che condividono osservabile + descrittori +
+dataset.
+
+\section{Workflow nei materiali \tempo{5 min}}
+\msg{Struttura $\to$ descrittore $\to$ modello $\to$ propriet\`a; il descrittore \`e dove entra la chimica.}
+\dire Anticipare M1 (featurization) e M2+ (modello).
+\libro{Cap.~2 (la pipeline diventa featurization molecolare).}
+
+\section{Esempio: Tg di un polimero \tempo{4 min}}
+\msg{Dallo SMILES dello stirene ai descrittori alla $T_g$: regressione.}
+\dire Mostrare struttura dal SMILES; output continuo $\Rightarrow$ regressione (M2 su
+FreeSolv).
+
+\section{Le due famiglie, nei materiali \tempo{4 min}}
+\msg{Regressione vs classificazione con esempi dei materiali; prima domanda di ogni progetto.}
+\dire ``Numero o etichetta?'' determina modello, costo e metrica.
+
+\section{Sorgenti di dati nei materiali \tempo{4 min}}
+\msg{QM9, FreeSolv, MoleculeNet, Materials Project, matminer: da dove vengono i dati.}
+\dire Distinguere dati sperimentali vs simulati; accesso via CSV/librerie nei laboratori.
+
+\section{ML come surrogato della simulazione \tempo{5 min}}
+\msg{Un surrogato veloce che riproduce l'ingresso-uscita di una simulazione costosa.}
+\dire Esempio MD atomistica di un polimero (ore--giorni) vs surrogato (ms); la simulazione
+verifica.
+
+\section{Stesso osservabile, due angoli \tempo{5 min}}
+\msg{FreeSolv e Lipophilicity: lo stesso $\Delta G_{hyd}$/$\log D$ da fisica e da ML.}
+\dire \`E il tema-guida del corso; confronto su costo, accuratezza, trasferibilit\`a (M2, M6, M9).
+
+\section{Oltre le propriet\`a scalari \tempo{4 min}}
+\msg{Immagini (CNN, M7), cristalli (softmax, M8), grafi (GNN, M9).}
+\dire Il ML nei materiali non predice solo numeri: anticipare i moduli avanzati.
+
+\section{Da ricordare di oggi \tempo{3 min}}
+\msg{Quattro messaggi: impara dai dati; workflow + generalizzazione; over/underfitting; surrogato nei materiali.}
+\dire Chiudere lanciando M1 (dai dati ai descrittori). Non c'\`e pi\`u una slide di
+organizzazione dopo questa: chi arriva da qui riparte direttamente dal laboratorio.
+
+\vspace{1em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Promemoria di ritmo.} L'apertura organizzativa (slide 2--7) va tenuta breve: è
+gi\`a nota a chi ha letto il sillabo, serve solo da richiamo. Nella Parte 1 le slide
+portanti sono 10 (ML vs tradizionale), 17 (vocabolario), 18 (come impara), 21--22
+(over/underfitting). Nella Parte 2 le portanti sono 27, 29, 34, 36 (spazio chimico,
+materials informatics, surrogato e due angoli). Se il tempo stringe, comprimere 16 (non
+supervisionato), 30 (casi reali), 13 (infografica dei tre tipi di apprendimento, si pu\`o
+lasciare solo commentata a voce).}}
+
+\end{document}

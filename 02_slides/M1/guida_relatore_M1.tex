@@ -1,0 +1,357 @@
+\documentclass[11pt,a4paper]{article}
+
+% MaterIA Molecolare — Guida del relatore, Modulo M1 (versione estesa, 33 slide)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+\setlist{nosep,leftmargin=1.4em}
+
+\titleformat{\section}{\color{matblue}\normalsize\bfseries}{Slide \thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.3em}
+\titleformat{\subsection}{\color{mataccent}\large\bfseries}{}{0pt}{}
+
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{matgray}MaterIA Molecolare — M1}
+\rhead{\small\color{matgray}Guida del relatore}
+\cfoot{\small\color{matgray}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\msg}[1]{\par\smallskip\noindent{\color{mataccent}\textbf{Messaggio chiave.}} #1\par}
+\newcommand{\dire}[0]{\par\smallskip\noindent{\color{matblue}\textbf{Cosa dire}}\par}
+\newcommand{\libro}[1]{\par\smallskip\noindent{\color{matblue}\textbf{Aggancio al testo.}} #1\par}
+\newcommand{\dom}[1]{\par\smallskip\noindent{\color{matgray}\textbf{Domande / note.}} #1\par}
+\newcommand{\tempo}[1]{\hfill{\small\color{matgray}[$\sim$#1]}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{matblue} Guida del relatore}\\[0.3em]
+  {\large MaterIA Molecolare --- Modulo M1: Descrittori e dati molecolari (versione estesa)}\\[0.2em]
+  {\color{matgray} Companion a \texttt{slide\_M1.pdf} (33 slide) + lab
+  \texttt{lab\_M1\_descrittori.ipynb} --- Antonio De Nicola}
+\end{center}
+
+\vspace{0.5em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Struttura.} Cinque parti (slide blu = separatori): 1)~perché la featurization;
+2)~rappresentare una molecola (SMILES, grafo, 3D); 3)~descrittori fisico-chimici;
+4)~fingerprint e similarità; 5)~feature dei materiali, dati e buone pratiche. Le slide di
+codice vanno commentate con il notebook aperto. Modulo M1: $\sim$3 ore di lezione + 2 di
+laboratorio.}}
+
+\subsection{Parte 1 --- Perché la featurization}
+
+\section{Titolo \tempo{1 min}} Aprire il modulo che apre la ``scatola descrittore'' del workflow di M0.
+
+\section{Roadmap \tempo{2 min}}
+\msg{Mostrare le cinque parti e ricordare che oggi siamo dentro il blocco ``Descrittore''.}
+
+\section{Separatore --- Parte 1}\ \\
+
+\section{Un modello vuole numeri \tempo{5 min}}
+\msg{La featurization traduce la molecola (grafo) in un vettore; è dove entra la chimica.}
+\dire Frase chiave: ``la qualità delle feature conta più dell'algoritmo'', soprattutto con
+dataset piccoli.
+\libro{Cap.~2, \emph{feature engineering}.}
+
+\section{Che cosa rende ``buona'' una feature \tempo{4 min}}
+\msg{Informativa, interpretabile, robusta, non ridondante. Anticipare le tre famiglie.}
+\dire Dare un esempio per ogni proprietà (es.\ polarità $\to$ solubilità).
+
+\subsection{Parte 2 --- Rappresentare una molecola}
+
+\section{Separatore --- Parte 2}\ \\
+
+\section{Tre livelli di rappresentazione \tempo{5 min}}
+\msg{1D (SMILES) / 2D (grafo) / 3D (coordinate): più informazione, più costo.}
+\dire Salendo a 3D si introducono i conformeri; per molte proprietà basta 1D/2D.
+
+\section{Lo SMILES \tempo{5 min}}
+\msg{Stringa testuale che descrive la molecola; sintassi minima.}
+\dire Leggere le regole (atomi, aromatici minuscoli, legami, rami) sull'esempio stirene.
+\dom{``Perché aromatici minuscoli?'' --- convenzione SMILES per gli anelli aromatici.}
+
+\section{SMILES: esempi \tempo{4 min}}
+\msg{Far leggere ad alta voce qualche SMILES; introdurre il canonical SMILES.}
+\dire \texttt{CC(=O)O} = catena + ramo + doppio legame (acido acetico). Il canonical
+SMILES serve a de-duplicare i dataset.
+
+\section{Codice: da SMILES a molecola \tempo{5 min}}
+\msg{\texttt{MolFromSmiles} costruisce il grafo; validare sempre (None = invalido).}
+\dire Eseguire la cella; mostrare il disegno e la validazione. Nei dataset reali ci sono
+sempre stringhe sporche.
+\libro{Chemoinformatica (non nel libro): trattare come feature engineering del dominio.}
+
+\section{Grafo e terza dimensione \tempo{4 min}}
+\msg{Il grafo 2D cattura la connettività; il 3D serve per sterica/elettrostatica e simulazione.}
+\dire Avvertire del problema dei conformeri (una molecola, molte geometrie).
+
+\subsection{Parte 3 --- Descrittori fisico-chimici}
+
+\section{Separatore --- Parte 3}\ \\
+
+\section{Descrittori fisico-chimici \tempo{5 min}}
+\msg{Numeri interpretabili che riassumono proprietà; ottimi per i QSPR con pochi dati.}
+\dire Strategia: pochi descrittori scelti con la fisica, non centinaia ``a caso''
+(overfitting, M4).
+
+\section{I descrittori chiave \tempo{6 min}}
+\msg{Scorrere la tabella legando ogni descrittore a una proprietà del materiale.}
+\dire TPSA $\to$ polarità/solubilità; RotatableBonds $\to$ flessibilità (rilevante per
+$T_g$); \texttt{MolMR} $\to$ polarizzabilità.
+
+\section{Codice: calcolare i descrittori \tempo{5 min}}
+\msg{La funzione \texttt{featurize} (dizionario di descrittori) applicata a tutte le molecole costruisce $X$.}
+\dire Eseguire la cella su una molecola; mostrare il dizionario risultante.
+
+\section{La molecola diventa un punto \tempo{5 min}}
+\msg{Ogni molecola = punto in $\mathbb{R}^d$; la PCA mostra aromatiche vs alifatiche/polari.}
+\dire Leggere il grafico PCA: molecole simili stanno vicine; è l'intuizione geometrica del
+dataset.
+
+\section{Il dataset del laboratorio \tempo{3 min}}
+\msg{Galleria: solventi, piccole organiche e monomeri; ognuno una riga di $X$.}
+\dire Far notare i monomeri (stirene, MMA, vinile): legame con i polimeri.
+
+\section{Descrittori ridondanti \tempo{6 min}}
+\msg{Molti descrittori correlano: ridondanza che destabilizza i modelli lineari; rimedi in M4.}
+\dire Leggere la heatmap (blocchi caldi = descrittori che dicono la stessa cosa).
+\libro{Cap.~4: collinearità e modelli regolarizzati.}
+
+\section{Distribuzioni e standardizzazione \tempo{4 min}}
+\msg{Scale diverse $\to$ standardizzazione; lo scaler si adatta solo sul training (no leakage).}
+\dire Anticipare la \texttt{Pipeline} e il fit-solo-su-train di M2.
+
+\subsection{Parte 4 --- Fingerprint e similarità}
+
+\section{Separatore --- Parte 4}\ \\
+
+\section{Fingerprint (ECFP/Morgan) \tempo{7 min}}
+\msg{Cambiamo famiglia di rappresentazione: non più poche grandezze fisiche interpretabili,
+ma un vettore lungo di bit che codifica \emph{presenza/assenza} di sottostrutture.}
+\dire
+\begin{enumerate}
+  \item Aprire con il contrasto netto rispetto alla Parte 3: ``finora una molecola era un
+        punto in $\mathbb{R}^{10}$ circa, con assi che hanno un significato fisico (peso,
+        polarità\dots). Ora la stessa molecola diventa un vettore di 1024--2048 \emph{bit}:
+        quasi tutti 0, con pochi 1 sparsi.'' Usare l'analogia dell'impronta digitale: non è
+        una foto della molecola, è un pattern compresso che ne cattura i tratti distintivi
+        --- da cui il nome \emph{fingerprint}.
+  \item Spiegare cosa rappresenta un bit: ogni posizione del vettore corrisponde (tramite un
+        hashing) a un possibile ``ambiente locale'' della molecola --- un atomo con il suo
+        intorno di legami. Se quell'ambiente è presente nella molecola, il bit si accende
+        (1); altrimenti resta 0. Da qui la sparsità: su 2048 posizioni possibili, una
+        molecola piccola ne accende solo $\sim$20--30.
+  \item Commentare il disegno a barre della slide: pochi quadratini teal (1) in un mare di
+        bianco (0). Farlo leggere come un codice a barre della molecola.
+  \item Chiudere anticipando il punto delicato della slide successiva: \emph{come} si
+        decide quali ambienti guardare e quanto sono ``larghi''? Risposta: il raggio $r$.
+\end{enumerate}
+\dom{``Un bit acceso ha un significato fisico, come TPSA?'' --- No: per via dell'hashing,
+due sottostrutture diverse possono a volte finire sullo stesso bit (collisione). Il
+fingerprint va letto in blocco (con la similarità), non bit per bit.}
+
+\section{Come funziona il raggio di Morgan \tempo{6 min}}
+\msg{L'algoritmo di Morgan/ECFP costruisce il fingerprint per raggi crescenti: $r=0$ (solo
+l'atomo), $r=1$ (atomo + vicini), $r=2$ (intorno più ampio) --- e \emph{accumula} i bit di
+tutti i raggi, non solo dell'ultimo.}
+\dire Spiegare l'algoritmo passo-passo, seguendo i tre riquadri della slide:
+\begin{enumerate}
+  \item \textbf{$r=0$.} Ogni atomo riceve un identificatore iniziale basato solo sulle sue
+        proprietà: numero atomico, numero di legami, carica, numero di H legati. In questo
+        passo un carbonio aromatico e un carbonio alifatico sono già distinti fra loro, ma
+        non sappiamo ancora nulla del loro \emph{intorno}.
+  \item \textbf{$r=1$.} L'identificatore di ogni atomo viene aggiornato combinando il proprio
+        $r=0$ con quelli dei vicini diretti (un legame di distanza). Ora l'atomo ``sa'' con
+        chi è legato.
+  \item \textbf{$r=2$.} Si ripete l'aggiornamento un altro passo più in là: l'identificatore
+        combina ora l'informazione fino a due legami di distanza (l'``intorno più ampio''
+        della slide).
+  \item \textbf{Punto cruciale (spesso frainteso):} a \emph{ogni} raggio, per \emph{ogni}
+        atomo, l'identificatore ottenuto viene hashato in una posizione del vettore di bit e
+        quel bit si accende. Il fingerprint finale non contiene solo gli ambienti di raggio
+        massimo: accumula gli ambienti di raggio 0, 1 \emph{e} 2 per tutti gli atomi. Vale la
+        pena dirlo esplicitamente, perché la lettura ``ECFP4 = solo l'intorno a due legami''
+        è un errore comune.
+  \item \textbf{Nota sul nome ECFP4.} La convenzione storica di Daylight/RDKit conta il
+        \emph{diametro}, non il raggio: ECFP4 significa raggio 2 (diametro 4 legami), ECFP6
+        raggio 3. In RDKit si passa \texttt{radius=2} per ottenere ``ECFP4''. Vale la pena
+        segnalarlo perché genera confusione quando gli studenti leggono la documentazione.
+  \item \textbf{Perché 1024--2048 bit.} È un compromesso: vettori più corti $\to$ più
+        collisioni hash (ambienti diversi che finiscono sullo stesso bit, perdita di
+        informazione); vettori più lunghi $\to$ meno collisioni ma matrice più grande e più
+        sparsa. $r=2$ e 2048 bit sono valori di default ragionevoli e sono quelli che
+        useremo nel laboratorio.
+\end{enumerate}
+\dom{``Con lo stirene, cosa distingue $r=0$ da $r=2$ per il carbonio del ramo vinilico?'' ---
+A $r=0$ è ``solo un carbonio sp$^2$''; a $r=2$ l'identificatore ``sa'' che è legato al doppio
+legame vinilico \emph{e} è vicino all'anello aromatico: è proprio quell'intorno specifico che
+rende il bit acceso distintivo dello stirene.}
+
+\section{In codice: generare un fingerprint \tempo{5 min}}
+\msg{\texttt{GetMorganFingerprintAsBitVect(mol, radius, nBits)} genera il vettore di bit;
+\texttt{GetNumOnBits()} misura la sparsità.}
+\dire
+\begin{enumerate}
+  \item Introdurre la funzione \texttt{morgan\_fp} come un wrapper comodo attorno alla
+        chiamata RDKit, con \texttt{radius} e \texttt{nbits} come parametri --- gli stessi
+        due concetti appena visti sulla slide precedente.
+  \item Eseguire la cella dal vivo sullo stirene (\texttt{C=Cc1ccccc1}).
+  \item Leggere l'output di \texttt{fp.GetNumOnBits()}: $\sim$25 bit accesi su 2048. Far
+        notare quanto sia \emph{sparso} il vettore (25/2048 $\approx$ 1\%).
+  \item \textbf{Demo live consigliata:} cambiare \texttt{radius} da 2 a 1 e poi a 3,
+        rieseguire e confrontare \texttt{GetNumOnBits()}: con $r$ più grande il numero di bit
+        accesi tende a crescere (ambienti più diversi/specifici per atomo). Poi ridurre
+        \texttt{nbits} a 128 e mostrare che il numero di bit \emph{distinti} accesi cala
+        rispetto a 2048 a parità di molecola: è l'effetto delle collisioni hash discusso
+        prima, reso visibile in diretta.
+  \item Chiudere collegando in avanti: \texttt{np.array(fp)} converte il bit vector RDKit in
+        un array numpy, esattamente come i descrittori diventavano righe della matrice $X$
+        in M2/Parte 3 --- stesso destino, rappresentazione diversa.
+\end{enumerate}
+
+\section{Similarità di Tanimoto \tempo{7 min}}
+\msg{$T(A,B)=|A\cap B|/|A\cup B|\in[0,1]$: quanti bit condividono due fingerprint, in
+proporzione a quanti bit accesi hanno in totale. È la base dello screening per similarità.}
+\dire
+\begin{enumerate}
+  \item Prima di mostrare la formula sulla molecola, farla con un esempio giocattolo alla
+        lavagna: fingerprint $A$ con bit accesi $\{3,7,19\}$, fingerprint $B$ con bit accesi
+        $\{3,7,50\}$. Intersezione $=\{3,7\}$ (2 elementi), unione $=\{3,7,19,50\}$ (4
+        elementi), quindi $T(A,B)=2/4=0.5$. Un numero concreto rende la formula immediata
+        prima di affrontare la heatmap.
+  \item Leggere i due casi limite: $T=1$ solo se i due fingerprint sono identici bit per
+        bit (tutti i bit accesi coincidono); $T=0$ se non condividono nessun bit acceso.
+  \item Commentare la heatmap della slide: la diagonale è gialla (=1, ogni molecola con se
+        stessa, banale). Il blocco aromatico (benzene, toluene, styrene, phenol, aniline) è
+        più chiaro/verde fra loro --- condividono l'anello aromatico, quindi molti bit in
+        comune. Il blocco non aromatico (methyl methacrylate, vinyl chloride, ethanol,
+        n-hexane) è scuro sia fra loro sia rispetto agli aromatici: pochi bit condivisi.
+  \item Introdurre l'uso pratico: \emph{screening per similarità} $=$ dato un ``hit'' con la
+        proprietà desiderata, cercare in una libreria grande (migliaia/milioni di molecole)
+        quelle con $T$ alto rispetto ad esso --- è come un ``nearest neighbour'' nello
+        spazio dei bit, molto più veloce che ricalcolare tutto da zero.
+  \item \textbf{Avvertimento importante (\emph{activity cliffs}):} similarità 2D alta non
+        garantisce proprietà simile. Un piccolo cambiamento strutturale vicino a un gruppo
+        funzionale ``critico'' può cambiare drasticamente una proprietà (esempio
+        farmacologico classico: aggiungere un alogeno può cambiare la potenza di un ordine
+        di grandezza pur restando $T\sim0.9$). Nei materiali: un piccolo sostituente può
+        spostare significativamente la $T_g$ o la solubilità pur con fingerprint quasi
+        identico. È uno dei motivi per cui, per la \emph{regressione} di proprietà, nel
+        corso partiamo dai descrittori fisico-chimici (Parte 3) piuttosto che dai soli
+        fingerprint.
+\end{enumerate}
+\dom{``Quindi il fingerprint non serve a predire numeri?'' --- Può essere usato anche in
+regressione/classificazione (specialmente con modelli non lineari, es.\ random forest), ma
+la sua forza naturale è il confronto fra molecole (similarità, clustering, screening), non
+la spiegazione fisica diretta di una proprietà.}
+
+\section{In codice: Tanimoto e screening \tempo{5 min}}
+\msg{\texttt{DataStructs.BulkTanimotoSimilarity} confronta un fingerprint con un'intera
+lista in un'unica chiamata (veloce, in C++), invece di un loop Python bit per bit.}
+\dire
+\begin{enumerate}
+  \item Mostrare che si calcolano prima \emph{tutti} i fingerprint della libreria in una
+        list comprehension (\texttt{fps = [morgan\_fp(m) for m in molecules]}) --- si fa
+        una volta sola, poi si riusano.
+  \item Eseguire \texttt{sims = DataStructs.BulkTanimotoSimilarity(fps[styrene\_idx], fps)}:
+        confronta lo stirene con tutta la lista in un colpo solo; il risultato è un array di
+        similarità, una per molecola.
+  \item \textbf{Demo live consigliata:} aggiungere \texttt{np.argsort(sims)[::-1]} per
+        ordinare le molecole dalla più simile alla meno simile allo stirene --- è
+        esattamente cosa farebbe un motore di \emph{virtual screening} su una libreria di
+        migliaia di composti, qui su scala ridotta.
+  \item Collegare al risultato del laboratorio: gli aromatici (benzene, toluene, phenol,
+        aniline) risultano molto simili fra loro e allo stirene; i monomeri vinilici (vinyl
+        chloride, methyl methacrylate) formano un gruppo a parte, simili fra loro ma non agli
+        aromatici --- coerente con la heatmap appena vista.
+  \item Nota di prestazioni: \texttt{BulkTanimotoSimilarity} è vettorizzato in C++; con
+        librerie di migliaia di molecole è molto più veloce di un ciclo \texttt{for} in
+        Python puro che calcola $T$ molecola per molecola.
+\end{enumerate}
+
+\section{Descrittori vs fingerprint: quando usare cosa \tempo{5 min}}
+\msg{Sono complementari, non alternativi: pochi numeri interpretabili (descrittori) contro
+migliaia di bit non interpretabili ma discriminanti (fingerprint). La scelta dipende dal
+compito.}
+\dire Percorrere la tabella riga per riga, come sintesi di tutta la Parte 4:
+\begin{enumerate}
+  \item \textbf{Cosa codificano.} Descrittori: grandezze fisiche/chimiche misurabili (con
+        un'unità, un significato). Fingerprint: presenza/assenza di sottostrutture
+        topologiche (nessuna unità fisica diretta).
+  \item \textbf{Interpretabilità.} Alta per i descrittori (posso spiegare un coefficiente di
+        regressione in termini fisici); bassa per i fingerprint (un singolo bit raramente ha
+        un significato univoco, specie con collisioni hash --- collegarsi alla nota della
+        slide 21).
+  \item \textbf{Dimensione.} Descrittori: poche colonne ($\sim$10), adatti al regime di
+        ``pochi dati di alta qualità'' che guida tutto il corso (M0). Fingerprint: migliaia
+        di bit sparsi, più adatti a dataset grandi o a metodi che tollerano molte feature
+        (random forest, kernel) piuttosto che alla regressione lineare semplice.
+  \item \textbf{Uso tipico.} Descrittori $\to$ QSPR, regressione interpretabile (la strada
+        che il corso segue da M2 in poi). Fingerprint $\to$ similarità, screening, QSAR di
+        classificazione (li ritroveremo concettualmente in M5, permeabilità di membrana).
+  \item \textbf{Messaggio di chiusura della Parte 4:} spesso si combinano (si concatenano
+        descrittori e fingerprint come input allo stesso modello). Nel corso partiamo dai
+        descrittori perché coerenti con dataset piccoli; ma il fingerprint è concettualmente
+        un antenato ``fatto a mano'' di ciò che una \emph{Graph Neural Network} imparerà da
+        sola in M9 --- vale la pena anticiparlo in una frase per dare un filo conduttore fino
+        alla fine del corso.
+\end{enumerate}
+
+\subsection{Parte 5 --- Materiali, dati, buone pratiche}
+
+\section{Separatore --- Parte 5}\ \\
+
+\section{Feature dei materiali \tempo{5 min}}
+\msg{Cristalli/compositi: featurizer dedicati (matminer, pymatgen). Stesso principio.}
+\dire Da composizione e da struttura; polimeri = unità ripetente + processo. Cambia il
+featurizer, non il principio.
+\dom{``Useremo i cristalli?'' --- sì in M8 e nei progetti.}
+
+\section{I dataset del corso \tempo{4 min}}
+\msg{QM9, FreeSolv, Lipophilicity, ESOL, BBBP: cosa contengono e dove servono.}
+\dire Distinguere dati sperimentali vs simulati.
+
+\section{Codice: caricare un dataset reale \tempo{4 min}}
+\msg{Un dataset è una tabella (smiles, target); \texttt{read\_csv} o deepchem.}
+\dire Si applica la featurization per ottenere $X$, la colonna target è $y$. Lo faremo in M2.
+
+\section{Buone pratiche \tempo{5 min}}
+\msg{Standardizzazione, no data leakage, pulizia (None, feature costanti/ridondanti), scelta descrittori/fingerprint.}
+\libro{Cap.~2: \texttt{StandardScaler}, \texttt{Pipeline}, fit solo sul training.}
+
+\section{Il laboratorio di oggi \tempo{4 min + lab}}
+\msg{Guidare i sei passi del notebook, da SMILES alla matrice $X$.}
+\dire Fermarsi su galleria, correlazione, matrice di Tanimoto (sono le figure delle slide).
+Il target di anteprima è dimostrativo; in M2 si usa una proprietà reale.
+
+\section{In sintesi e testo \tempo{3 min}}
+\msg{Quattro messaggi + rimando al Cap.~2 e a M2.}
+\dire Chiudere lanciando M2: ``con questa matrice $X$ faremo la prima regressione su una
+proprietà reale''.
+\libro{A.~Géron, \emph{Hands-On ML}, O'Reilly --- Cap.~2.}
+
+\vspace{1em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Promemoria di ritmo.} Slide portanti: 4 (perché numeri), 16--18 (descrittori,
+codice, PCA), 19 (ridondanza), \textbf{21--26 (fingerprint, raggio di Morgan, Tanimoto e
+screening --- ora la sezione più dettagliata della guida, $\sim$35 min con le due demo
+live consigliate)} e il lab (32). Le slide di codice vanno eseguite dal vivo. Per
+recuperare tempo su 21--26, comprimere 9 (esempi SMILES), 17 (galleria dataset, mostrarla
+solo per un attimo) e 30 (feature dei materiali, resta un anticipo, non serve svilupparlo).}}
+
+\end{document}

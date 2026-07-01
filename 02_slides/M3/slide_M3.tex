@@ -1,0 +1,639 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  MaterIA Molecolare — Modulo M3: La discesa del gradiente
+%  Stile di casa: parti con separatori, teoria + codice, analogia force field
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: solo il numero di pagina, piccolo e discreto
+\setbeamertemplate{footline}{%
+  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
+  \vspace*{0.3cm}}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{MaterIA Molecolare}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M3 --- La discesa del gradiente}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 4 \;\textbar\; Minimizzare il costo iterativamente --- con l'analogia del fitting di un force field}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] \textbf{Perché un metodo iterativo} \hfill\smallcite{l'idea}
+        \item[\textbf{2.}] \textbf{Le varianti}: batch, SGD, mini-batch
+        \item[\textbf{3.}] \textbf{Implementazione}: a mano e con i pacchetti
+        \item[\textbf{4.}] \textbf{Analogia}: fittare un \alert{force field}
+        \item[\textbf{5.}] \textbf{Il laboratorio}: GD su FreeSolv
+        \item[\textbf{6.}] \textbf{Sintesi}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Il filo di M2 $\to$ M3}
+        \footnotesize In M2 abbiamo ``saltato'' al minimo del costo con la formula chiusa.
+        Oggi ci ``scendiamo'' passo per passo: è il motore di quasi tutto il ML (reti
+        incluse, M6) e ha un'analogia diretta col \emph{fitting dei parametri di un
+        potenziale}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Perché un metodo iterativo}
+\section{Parte 1 — L'idea}
+
+\begin{frame}{Ripartiamo dai limiti della Normal Equation}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item In M2: $\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf{y}$, esatta ma
+        \begin{itemize}\footnotesize
+          \item costo \alert{$\mathcal{O}(d^3)$} per l'inversione;
+          \item instabile con feature \alert{collineari};
+          \item non scala ai \alert{big data};
+          \item \alert{non esiste} per modelli non lineari (reti).
+        \end{itemize}
+        \item Serve un metodo \alert{generale e iterativo}: la \alert{discesa del gradiente}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Stesso obiettivo}
+        \footnotesize Minimizzare la \emph{stessa} funzione di costo (l'MSE). Cambia solo
+        \emph{come} la minimizziamo: non in un colpo, ma a piccoli passi.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{L'idea: scendere nella valle del costo}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Immaginiamo la funzione di costo $J(\boldsymbol\theta)$ come una \alert{valle}.
+        \item Partiamo da un punto a caso e facciamo \alert{piccoli passi in discesa}, nella
+              direzione di massima pendenza verso il basso.
+        \item Dopo abbastanza passi arriviamo (per una funzione convessa) al \alert{minimo}.
+        \item Il ``verso il basso'' è dato dal \alert{gradiente} di $J$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \draw[->](0,0)--(4,0) node[right]{$\theta$}; \draw[->](0,0)--(0,2.6) node[above]{$J$};
+        \draw[matblue,thick] plot[domain=0.3:3.7,samples=60] (\x,{0.55*(\x-2)^2+0.3});
+        \foreach \x in {0.6,1.1,1.55,1.85}{
+          \fill[matwarm] (\x,{0.55*(\x-2)^2+0.3}) circle(2pt);}
+        \draw[-{Stealth},matwarm,thick] (0.6,{0.55*(0.6-2)^2+0.3}) -- (1.1,{0.55*(1.1-2)^2+0.3});
+        \fill[mataccent] (2,0.3) circle(2.5pt); \node[mataccent] at (2.5,0.55){min};
+      \end{tikzpicture}\\[0.2em]
+      \smallcite{Passi in discesa fino al minimo.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il gradiente: la direzione di massima pendenza}
+  \begin{itemize}
+    \item Il \alert{gradiente} $\nabla_{\boldsymbol\theta} J$ è il vettore delle derivate
+          parziali: punta nella direzione di \alert{massima crescita} di $J$.
+    \item Per scendere si va nel verso \alert{opposto}: $-\nabla_{\boldsymbol\theta} J$.
+    \item Per la regressione lineare (costo MSE):
+      \[ \nabla_{\boldsymbol\theta} J=\frac{2}{m}\,X_b^\top\big(X_b\boldsymbol\theta-\mathbf{y}\big) \]
+    \item Quando $\nabla J=\mathbf{0}$ siamo in un punto stazionario: per $J$ convessa, è il
+          \alert{minimo globale} (la stessa condizione della Normal Equation, M2).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La regola di aggiornamento}
+  \begin{block}{Passo della discesa del gradiente}
+    \[ \boldsymbol\theta \;\leftarrow\; \boldsymbol\theta - \eta\,\nabla_{\boldsymbol\theta} J(\boldsymbol\theta) \]
+  \end{block}
+  \begin{itemize}
+    \item $\eta$ è il \alert{learning rate} (la ``lunghezza del passo'').
+    \item Si ripete fino a convergenza (gradiente quasi nullo, o costo che non cala più).
+    \item Ogni passo \alert{riduce} il costo, se $\eta$ è scelto bene.
+  \end{itemize}
+  \begin{center}\color{matblue}\itshape
+    Tre ingredienti: un costo derivabile, il suo gradiente, e un learning rate.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Il cammino sulla superficie di costo}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item Sulla superficie di costo di M2, il GD traccia un \alert{cammino} che scende
+              verso il minimo.
+        \item I passi sono \alert{ortogonali} alle linee di livello (massima pendenza).
+        \item Convergenza \alert{rapida} se le linee di livello sono ``rotonde'' (feature
+              standardizzate).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_gd_path.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il learning rate}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item $\eta$ \alert{troppo piccolo}: converge, ma \emph{lentamente}.
+        \item $\eta$ \alert{troppo grande}: oscilla o \emph{diverge}.
+        \item Esiste un intervallo ``giusto''; si sceglie per tentativi (o con regole
+              adattive).
+        \item Un \alert{learning rate decrescente} aiuta a stabilizzarsi vicino al minimo.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_gd_lr.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Convergenza, convessità e scaling}
+  \begin{itemize}
+    \item Per la regressione lineare $J$ è \alert{convessa}: un solo minimo, il GD vi
+          converge (con $\eta$ adeguato).
+    \item Per modelli non lineari (reti, M6) $J$ ha \alert{più minimi}: il GD trova un minimo
+          \emph{locale} --- spesso sufficiente.
+    \item \alert{Standardizzare le feature} (M1) rende le linee di livello più ``rotonde'' e
+          la convergenza molto più rapida.
+  \end{itemize}
+  \begin{block}{Regola pratica}
+    Prima \emph{scalare} le feature, poi applicare il gradient descent.
+  \end{block}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{Le varianti: batch, SGD, mini-batch}
+\section{Parte 2 — Varianti}
+
+\begin{frame}{Batch gradient descent}
+  \begin{itemize}
+    \item Ad ogni passo si usa \alert{tutto} il dataset per calcolare il gradiente:
+      \[ \nabla J=\frac{2}{m}\,X_b^\top(X_b\boldsymbol\theta-\mathbf{y}) \]
+    \item \alert{Stabile} e diretto verso il minimo (cammino liscio).
+    \item \alert{Costoso} per dataset enormi: ogni passo legge tutti gli $m$ esempi.
+  \end{itemize}
+  \smallcite{Ottimo quando i dati stanno in memoria; meno adatto ai dataset molto grandi.}
+\end{frame}
+
+\begin{frame}{Stochastic gradient descent (SGD)}
+  \begin{itemize}
+    \item Ad ogni passo si usa \alert{un solo esempio} (scelto a caso) per stimare il
+          gradiente.
+    \item Passi \alert{economici} ma \alert{rumorosi}: il cammino ``zigzaga''.
+    \item Il rumore può aiutare a \alert{sfuggire} ai minimi locali (utile per le reti, M6).
+    \item Converge ``in media''; spesso si riduce $\eta$ nel tempo per stabilizzarsi.
+  \end{itemize}
+  \smallcite{Adatto a dataset enormi e all'apprendimento ``online'' (dati che arrivano a flusso).}
+\end{frame}
+
+\begin{frame}{Mini-batch gradient descent}
+  \begin{itemize}
+    \item Compromesso: il gradiente si calcola su un \alert{piccolo gruppo} di esempi (es.\
+          32--256).
+    \item Meno rumoroso di SGD, più scalabile del batch.
+    \item Sfrutta bene l'hardware (operazioni vettoriali/GPU).
+    \item È la scelta \alert{standard} per addestrare le reti neurali (M6+).
+  \end{itemize}
+  \begin{block}{Gergo}
+    Un'\emph{epoca} = un passaggio completo su tutti i dati (molti mini-batch).
+  \end{block}
+\end{frame}
+
+\begin{frame}{Batch vs SGD vs mini-batch}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \centering\scriptsize
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+         & \textbf{esempi/passo} & \textbf{cammino} \\
+        \midrule
+        batch & tutti ($m$) & liscio \\
+        SGD & 1 & molto rumoroso \\
+        mini-batch & gruppo & intermedio \\
+        \bottomrule
+      \end{tabular}\\[0.4em]
+      \smallcite{Tutti convergono allo stesso minimo (per $J$ convessa); cambiano costo per
+      passo e rumore.}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_gd_variants.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{Implementazione: a mano e con i pacchetti}
+\section{Parte 3 — Implementazione}
+
+\begin{frame}[fragile]{In codice (1): gradiente e costo}
+\begin{lstlisting}
+import numpy as np
+# dati (alcoli), feature standardizzata xs ; Xb = [1, xs]
+def J(theta):    return np.mean((Xb @ theta - y)**2)            # costo MSE
+def grad(theta): return (2/m) * Xb.T @ (Xb @ theta - y)         # gradiente
+
+theta = np.array([70.0, 0.0])      # punto di partenza
+J(theta), grad(theta)              # costo e gradiente iniziali
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{J} e \texttt{grad} sono la traduzione diretta delle formule.
+    \item Il gradiente è un vettore (una componente per parametro).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice (2): batch gradient descent a mano}
+\begin{lstlisting}
+def batch_gd(theta, eta, steps=200):
+    for _ in range(steps):
+        theta = theta - eta * grad(theta)     # il passo di discesa
+    return theta
+
+theta_gd = batch_gd(np.array([70.0, 0.0]), eta=0.3, steps=60)
+# theta_gd  ~  theta esatto della Normal Equation (M2)
+np.allclose(theta_gd, theta_opt, atol=1e-3)   # -> True
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Un \texttt{for} con una sola riga di aggiornamento: questo è il cuore del GD.
+    \item Converge \alert{esattamente} alla soluzione di M2: stesso minimo, altra strada.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice (3): effetto del learning rate}
+\begin{lstlisting}
+for eta in [0.02, 0.3, 1.02]:
+    th = np.array([70.0, 0.0])
+    hist = []
+    for _ in range(50):
+        th = th - eta * grad(th); hist.append(J(th))
+    # eta=0.02 scende piano ; 0.3 converge ; 1.02 diverge
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Si traccia il costo \texttt{J} a ogni iterazione: la \alert{learning curve}.
+    \item Diagnosi rapida: se il costo \emph{sale}, $\eta$ è troppo grande.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice (4): SGD e mini-batch a mano}
+\begin{lstlisting}
+def minibatch_gd(theta, eta, epochs=12, bs=1):
+    idx = np.arange(m)
+    for _ in range(epochs):
+        np.random.shuffle(idx)
+        for k in range(0, m, bs):
+            b = idx[k:k+bs]                       # un mini-batch
+            g = (2/len(b)) * Xb[b].T @ (Xb[b] @ theta - y[b])
+            theta = theta - eta * g
+    return theta
+# bs=1 -> SGD ; bs=32 -> mini-batch
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Si mescolano i dati (\texttt{shuffle}) e si itera sui mini-batch.
+    \item \texttt{bs} (\emph{batch size}) controlla rumore e costo per passo.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice (5): con scikit-learn (SGDRegressor)}
+\begin{lstlisting}
+from sklearn.linear_model import SGDRegressor
+
+sgd = SGDRegressor(loss="squared_error", penalty=None,
+                   learning_rate="invscaling", eta0=0.01, max_iter=2000)
+sgd.fit(X_train_scaled, y_train)       # GD stocastico, automatizzato
+sgd.predict(X_test_scaled)             # stesse prestazioni della Normal Equation
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{SGDRegressor} minimizza l'MSE con discesa stocastica del gradiente.
+    \item \texttt{learning\_rate="invscaling"}: $\eta$ \alert{decrescente} nel tempo.
+    \item In pratica si usa questo (o gli optimizer di Keras, M6); il loop a mano serve a
+          \emph{capire}.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{Analogia: fittare un force field}
+\section{Parte 4 — Force field}
+
+\begin{frame}{Che cos'è un force field}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \begin{itemize}
+        \item Un \alert{force field} descrive l'energia di un sistema molecolare come somma
+              di termini (legami, angoli, non-legati\dots), ciascuno con dei \alert{parametri}.
+        \item Esempio elementare (termine di legame armonico):
+          \[ U(r)=\tfrac12\,k\,(r-r_0)^2 \]
+          parametri: $k$ (costante di forza), $r_0$ (distanza di equilibrio).
+        \item I parametri si \alert{calibrano} su dati di riferimento (esperimenti o calcoli
+              ab-initio/MD).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \draw[->](0,0)--(3.2,0) node[right]{$r$}; \draw[->](0,0)--(0,2.4) node[above]{$U$};
+        \draw[matblue,thick] plot[domain=0.3:3.0,samples=60] (\x,{1.1*(\x-1.6)^2+0.15});
+        \fill[mataccent] (1.6,0.15) circle(2pt); \node[mataccent] at (1.6,-0.3){$r_0$};
+      \end{tikzpicture}\\[0.2em]
+      \smallcite{Potenziale armonico: una ``molla''.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Calibrare un force field = minimizzare un errore}
+  \begin{itemize}
+    \item Dato un insieme di \alert{dati di riferimento} (es.\ energie $U_\text{ref}(r)$ da
+          simulazione), si scelgono i parametri che li riproducono meglio.
+    \item Funzione di costo: l'errore quadratico medio fra modello e riferimento
+      \[ J(k,r_0)=\frac{1}{N}\sum_i\big(U(r_i;k,r_0)-U_{\text{ref},i}\big)^2 \]
+    \item Si minimizza $J$ rispetto a $(k,r_0)$\dots\ con la \alert{discesa del gradiente}.
+  \end{itemize}
+  \begin{center}\color{matblue}\itshape
+    È \textbf{esattamente} il problema del ML: parametri, funzione di costo, gradient descent.
+  \end{center}
+\end{frame}
+
+\begin{frame}{La stessa matematica, due linguaggi}
+  \centering
+  \begin{tabular}{@{}p{0.3\textwidth} p{0.3\textwidth} p{0.3\textwidth}@{}}
+    \toprule
+     & \textbf{Machine learning} & \textbf{Force field} \\
+    \midrule
+    parametri & $\boldsymbol\theta$ (pesi) & $k, r_0, \dots$ \\[0.3em]
+    dati & $(\mathbf{x}_i, y_i)$ & $(r_i, U_{\text{ref},i})$ \\[0.3em]
+    costo & MSE delle predizioni & MSE sulle energie/forze \\[0.3em]
+    ottimizzazione & discesa del gradiente & discesa del gradiente \\
+    \bottomrule
+  \end{tabular}\\[0.4em]
+  \smallcite{Un force field è ``un modello con pochi parametri fisicamente interpretabili'';
+  calibrarlo è addestrarlo.}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: fittare un potenziale con il GD}
+\begin{lstlisting}
+def U(k, r0):    return 0.5*k*(r-r0)**2            # modello (parametri k, r0)
+def loss(k,r0):  return np.mean((U(k,r0)-U_ref)**2)
+def grads(k,r0):                                   # gradiente analitico
+    e = U(k,r0) - U_ref
+    dk  = np.mean(2*e * 0.5*(r-r0)**2)
+    dr0 = np.mean(2*e * (-k*(r-r0)))
+    return dk, dr0
+
+k, r0 = 10.0, 1.0
+for _ in range(4000):                              # discesa del gradiente
+    dk, dr0 = grads(k, r0); k -= 2e-3*dk; r0 -= 2e-3*dr0
+# -> k ~ 50, r0 ~ 1.2  (i parametri "veri")
+\end{lstlisting}
+  \smallcite{Modello non lineare in $r_0$: niente forma chiusa, ma il GD funziona lo stesso --- anticipa M6.}
+\end{frame}
+
+\begin{frame}{Perché conta per i materiali}
+  \begin{itemize}
+    \item I \alert{force field coarse-grained} (es.\ Martini, hPF-MD) hanno parametri
+          calibrati su dati di riferimento: è un problema di ottimizzazione.
+    \item Sempre più spesso si usano \alert{potenziali appresi dal ML} (machine-learned
+          potentials), addestrati con discesa del gradiente su energie/forze ab-initio.
+    \item Lo stesso strumento (GD) collega il \alert{data-driven} e la \alert{simulazione
+          fisica} --- il tema-guida del corso.
+  \end{itemize}
+  \smallcite{Ne riparleremo nei moduli avanzati e nei progetti.}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Il laboratorio: GD su FreeSolv}
+\section{Parte 5 — Laboratorio}
+
+\begin{frame}{GD sulla regressione FreeSolv}
+  \begin{itemize}
+    \item Riprendiamo il QSPR di M2 (9 descrittori, target $\Delta G_{hyd}$) e lo
+          risolviamo con il \alert{batch gradient descent}.
+    \item Verifichiamo che converge alla \alert{stessa} soluzione della Normal Equation
+          (stesso minimo).
+    \item Confrontiamo con \texttt{SGDRegressor} di scikit-learn.
+  \end{itemize}
+  \begin{block}{Obiettivo didattico}
+    Mostrare che, sul caso reale, ``saltare al minimo'' (M2) e ``scenderci'' (M3) danno lo
+    \emph{stesso} risultato --- ma il GD scala dove la Normal Equation non arriva.
+  \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Lab: batch GD su FreeSolv}
+\begin{lstlisting}
+Xb = add_dummy_feature(X_train_scaled); m = len(y_train)
+theta = np.zeros(Xb.shape[1])
+for _ in range(300):
+    g = (2/m) * Xb.T @ (Xb @ theta - y_train)     # gradiente (9+1 parametri)
+    theta = theta - 0.1 * g                        # passo di discesa
+
+# confronto con la Normal Equation (M2)
+theta_ne = np.linalg.inv(Xb.T @ Xb) @ Xb.T @ y_train
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Stesso loop dell'esempio a una variabile, ora con 9 descrittori.
+    \item Si traccia l'RMSE sul test a ogni iterazione (slide successiva).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Lab: il GD converge alla soluzione esatta}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Il costo cala rapidamente; l'RMSE sul test \alert{converge} al valore della
+              Normal Equation ($1.42$ kcal/mol).
+        \item Stessa soluzione di M2, ottenuta per via \alert{iterativa}.
+        \item \texttt{SGDRegressor} dà lo stesso risultato.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_gd_freesolv.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quando preferire il gradient descent}
+  \begin{itemize}
+    \item \alert{Molte feature}: l'$\mathcal{O}(d^3)$ della Normal Equation diventa
+          proibitivo (es.\ fingerprint a migliaia di bit).
+    \item \alert{Dataset enormi}: SGD/mini-batch processano i dati a blocchi, anche in
+          streaming.
+    \item \alert{Modelli non lineari} (reti neurali, M6): \emph{non} esiste una forma chiusa
+          --- il GD è l'unico modo.
+  \end{itemize}
+  \begin{center}\color{matblue}\itshape
+    La Normal Equation è perfetta per problemi piccoli e lineari; il gradient descent è lo
+    strumento \textbf{generale}.
+  \end{center}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 6}{Sintesi}
+\section{Parte 6 — Sintesi}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M3\_discesa\_gradiente.ipynb}}
+    Tre parti, dallo stesso schema delle slide.
+  \end{block}
+  \begin{enumerate}\small
+    \item \textbf{A} --- GD su una variabile (alcoli): batch, learning rate, SGD/mini-batch.
+    \item \textbf{B} --- analogia: fitting dei parametri $(k,r_0)$ di un potenziale con il GD.
+    \item \textbf{C} --- FreeSolv: batch GD converge alla Normal Equation; \texttt{SGDRegressor}.
+  \end{enumerate}
+  \smallcite{Esercizi: massimo $\eta$ stabile, SGD vs batch (n.\ valutazioni), GD senza scaling, termine anarmonico nel potenziale.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item La \alert{discesa del gradiente} minimizza la stessa funzione di costo di M2, ma in
+          modo \alert{iterativo}: $\boldsymbol\theta \leftarrow \boldsymbol\theta-\eta\nabla J$.
+    \item Il \alert{learning rate} $\eta$ è cruciale: troppo piccolo = lento, troppo grande =
+          diverge.
+    \item Varianti: \alert{batch} (stabile), \alert{SGD} (rumoroso, scalabile),
+          \alert{mini-batch} (lo standard delle reti).
+    \item Calibrare un \alert{force field} è lo stesso problema: parametri + costo + GD.
+    \item Il GD è lo strumento \alert{generale}: indispensabile per i modelli non lineari (M6).
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~4 (\emph{Training Models}): \emph{Gradient Descent} --- batch, stochastic,
+              mini-batch; learning rate e convergenza.
+        \item Collegamento ai materiali: calibrazione di force field e potenziali appresi dal ML.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M4 --- validazione, overfitting e regolarizzazione \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}

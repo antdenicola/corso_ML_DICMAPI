@@ -1,0 +1,733 @@
+\documentclass[11pt,a4paper]{article}
+
+% MaterIA Molecolare — Guida del relatore, Modulo M3 (36 slide)
+% Rev.: narrazione passo-passo su tutte le slide di contenuto, pensata per una
+% lezione di almeno 90 minuti anche solo sulla parte "idea + varianti + implementazione".
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+\setlist{nosep,leftmargin=1.4em}
+
+\titleformat{\section}{\color{matblue}\normalsize\bfseries}{Slide \thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.3em}
+\titleformat{\subsection}{\color{mataccent}\large\bfseries}{}{0pt}{}
+
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{matgray}MaterIA Molecolare — M3}
+\rhead{\small\color{matgray}Guida del relatore}
+\cfoot{\small\color{matgray}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\msg}[1]{\par\smallskip\noindent{\color{mataccent}\textbf{Messaggio chiave.}} #1\par}
+\newcommand{\dire}[0]{\par\smallskip\noindent{\color{matblue}\textbf{Cosa dire}}\par}
+\newcommand{\libro}[1]{\par\smallskip\noindent{\color{matblue}\textbf{Aggancio al testo.}} #1\par}
+\newcommand{\dom}[1]{\par\smallskip\noindent{\color{matgray}\textbf{Domande / note.}} #1\par}
+\newcommand{\tempo}[1]{\hfill{\small\color{matgray}[$\sim$#1]}}
+\newcommand{\alert}[1]{\textbf{\color{mataccent}#1}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{matblue} Guida del relatore}\\[0.3em]
+  {\large MaterIA Molecolare --- Modulo M3: La discesa del gradiente}\\[0.2em]
+  {\color{matgray} Companion a \texttt{slide\_M3.pdf} (36 slide) + lab
+  \texttt{lab\_M3\_discesa\_gradiente.ipynb} --- Antonio De Nicola}
+\end{center}
+
+\vspace{0.5em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Struttura.} Sei parti (slide blu = separatori): 1)~l'idea della discesa del
+gradiente; 2)~le varianti (batch/SGD/mini-batch); 3)~implementazione a mano e con i
+pacchetti; 4)~l'analogia col fitting di un \emph{force field}; 5)~il laboratorio su
+FreeSolv; 6)~sintesi. Filo M2$\to$M3: stessa funzione di costo, minimizzata iterativamente
+invece che in forma chiusa. Con la narrazione passo-passo qui sotto, le sole Parti 1--3
+(idea, varianti, implementazione, slide 4--21) valgono da sole $\sim$100 minuti: bastano
+per una lezione di almeno \textbf{90 minuti} anche fermandosi prima dell'analogia
+force field e del laboratorio. Con tutto il modulo si arriva a $\sim$3 ore (lezione +
+laboratorio). Le slide di codice vanno eseguite dal vivo nel notebook.}}
+
+\subsection{Parte 1 --- L'idea}
+
+\section{Titolo \tempo{1 min}} Annunciare il filo: in M2 ``saltavamo'' al minimo, oggi ci
+``scendiamo''.
+
+\section{Roadmap: di cosa parliamo oggi \tempo{3 min}}
+\msg{Sei tappe: l'idea, le varianti, l'implementazione, l'analogia col force field, il
+laboratorio FreeSolv, la sintesi. Filo conduttore: stessa $J$ di M2, minimizzata in modo
+diverso.}
+\dire
+\begin{enumerate}
+  \item Leggere i sei punti uno per uno, con una frase di anticipazione per ciascuno: perché
+        serve un metodo iterativo; le tre varianti principali (batch/SGD/mini-batch); come si
+        scrive in codice, a mano e con scikit-learn; l'analogia sorprendente con il fitting
+        di un force field; il laboratorio su FreeSolv, dove verifichiamo che si arriva alla
+        stessa soluzione di M2; infine la sintesi.
+  \item Insistere sul blocco ``Il filo di M2$\to$M3'': in M2 abbiamo risolto un sistema
+        lineare e ``saltato'' direttamente al minimo del costo; oggi risolviamo lo
+        \emph{stesso} problema di minimizzazione ma partendo da un punto qualsiasi e
+        scendendo un passo alla volta.
+  \item Anticipare perché questo non è solo un esercizio accademico: la discesa del
+        gradiente è il motore di allenamento di \emph{quasi tutto} il ML moderno, incluse
+        le reti neurali che vedremo in M6, dove la Normal Equation smette del tutto di
+        essere applicabile.
+  \item Anticipare anche l'analogia con i materiali che arriverà nella Parte 4: calibrare i
+        parametri di un force field (energia potenziale) è, matematicamente, lo stesso
+        identico problema di minimizzazione che stiamo per studiare.
+\end{enumerate}
+
+\section{Separatore --- Parte 1} Annunciare: ``ripartiamo da dove M2 si era fermato: i suoi
+limiti''.
+
+\section{Ripartiamo dai limiti della Normal Equation \tempo{6 min}}
+\msg{La Normal Equation è esatta ma ha costo $\mathcal O(d^3)$, è instabile con feature
+collineari, non scala ai big data e non esiste per modelli non lineari: serve un metodo
+generale e iterativo.}
+\dire
+\begin{enumerate}
+  \item Ripartire esplicitamente da dove si era chiusa la lezione di M2: la Normal Equation
+        $\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf y$ funziona, dà la soluzione
+        esatta in un colpo solo --- ma con dei limiti precisi, elencati proprio nell'ultima
+        slide del laboratorio di M2.
+  \item Ripercorrere i quattro limiti uno per uno, con un esempio concreto per ciascuno:
+        \begin{itemize}
+          \item costo $\mathcal O(d^3)$ per invertire la matrice --- proibitivo con
+                centinaia o migliaia di feature (i fingerprint di M1, 1024--2048 bit);
+          \item instabilità con feature collineari --- descrittori ridondanti (M1) rendono
+                la matrice quasi singolare;
+          \item non scala ai big data --- serve costruire e invertire un'intera matrice in
+                memoria;
+          \item non esiste affatto per modelli non lineari --- una rete neurale (M6) non ha
+                nessuna formula chiusa analoga alla Normal Equation.
+        \end{itemize}
+  \item Presentare la soluzione proposta oggi: un metodo \emph{generale e iterativo}, la
+        discesa del gradiente, che funziona indipendentemente dalla dimensione del
+        problema e dalla linearità del modello.
+  \item Sottolineare il messaggio del blocco a destra, che è la chiave di volta di tutto il
+        modulo: l'obiettivo (minimizzare la stessa funzione di costo, l'MSE) \emph{non
+        cambia}; cambia solo \emph{come} la minimizziamo --- non in un colpo solo, ma a
+        piccoli passi.
+\end{enumerate}
+
+\section{L'idea: scendere nella valle del costo \tempo{6 min}}
+\msg{Immaginare $J(\boldsymbol\theta)$ come una valle: si parte da un punto a caso e si
+scende un passo alla volta, nella direzione di massima pendenza verso il basso, fino al
+minimo.}
+\dire
+\begin{enumerate}
+  \item Richiamare la superficie di costo vista in M2 (il paraboloide con le linee di
+        livello ellittiche) e proporre una metafora fisica concreta: immaginarla come una
+        \emph{valle} di montagna, con $J$ come altitudine e $\boldsymbol\theta$ come
+        posizione sulla mappa.
+  \item Descrivere l'algoritmo a parole, prima ancora delle formule: si parte da un punto
+        qualsiasi (anche scelto a caso), si guarda in quale direzione il terreno scende più
+        ripidamente, si fa un piccolo passo in quella direzione, e si ripete.
+  \item Precisare che ``la direzione che scende più ripidamente'' ha un nome preciso: è
+        (l'opposto del) gradiente di $J$ --- lo vedremo in formule nella prossima slide.
+  \item Leggere il disegno: i puntini rossi rappresentano i passi successivi lungo la
+        parabola di costo, sempre più vicini al minimo (il punto teal etichettato ``min'').
+        Far notare che i passi si accorciano avvicinandosi al minimo (la pendenza
+        diminuisce man mano che ci si avvicina).
+  \item Aggiungere la condizione di garanzia: per una funzione \emph{convessa} come l'MSE
+        della regressione lineare, seguendo sempre la discesa più ripida si arriva
+        garantitamente al minimo globale, non ci si può bloccare in un minimo locale
+        diverso (tema che tornerà, in negativo, quando si parlerà di reti neurali in M6).
+\end{enumerate}
+
+\section{Il gradiente: la direzione di massima pendenza \tempo{7 min}}
+\msg{Il gradiente $\nabla_{\boldsymbol\theta}J$ punta nella direzione di massima crescita
+di $J$; per scendere si va nel verso opposto, $-\nabla_{\boldsymbol\theta}J$.}
+\dire
+\begin{enumerate}
+  \item Definire il gradiente in parole semplici prima della formula: è il vettore che
+        raccoglie, per ciascun parametro, quanto e in che direzione cambierebbe il costo se
+        quel parametro venisse aumentato di un pochino --- in ogni componente, la derivata
+        parziale di $J$ rispetto a quel parametro.
+  \item Il punto concettuale più importante della slide: il gradiente punta sempre nella
+        direzione di \emph{massima crescita} del costo, cioè ``in salita''. Per scendere,
+        si deve andare nel verso esattamente opposto: da qui il segno meno nella formula
+        dell'aggiornamento (vista nella slide successiva).
+  \item Scrivere la formula specifica per la regressione lineare (costo MSE):
+        $\nabla_{\boldsymbol\theta}J=\tfrac2m X_b^\top(X_b\boldsymbol\theta-\mathbf y)$.
+        Far notare che è \emph{la stessa espressione}, a meno di un fattore, comparsa nella
+        derivazione della Normal Equation in M2 --- non è un caso.
+  \item Il collegamento più importante da esplicitare: quando il gradiente è il vettore
+        nullo, siamo in un punto stazionario; per $J$ convessa questo è il minimo globale
+        --- è \emph{esattamente} la stessa condizione $X_b^\top(X_b\boldsymbol\theta-\mathbf
+        y)=0$ da cui in M2 si ricavava la Normal Equation risolvendo direttamente il
+        sistema. Qui invece di risolverlo in un colpo, ci arriveremo camminando.
+\end{enumerate}
+\libro{Cap.~4 (Gradient Descent): stessa formula del gradiente per l'MSE.}
+\dom{``Perché ci si muove nel verso opposto al gradiente?'' --- Il gradiente punta in
+salita per definizione (è la direzione di massima crescita); per scendere basta invertirne
+il segno, muovendosi nella direzione $-\nabla J$.}
+
+\section{La regola di aggiornamento \tempo{5 min}}
+\msg{$\boldsymbol\theta\leftarrow\boldsymbol\theta-\eta\nabla_{\boldsymbol\theta}J$: si
+ripete finché il gradiente non è quasi nullo o il costo smette di calare.}
+\dire
+\begin{enumerate}
+  \item Scrivere la regola di aggiornamento e leggerla a voce, termine per termine: il
+        nuovo $\boldsymbol\theta$ è il vecchio $\boldsymbol\theta$ meno un piccolo multiplo
+        del gradiente.
+  \item Introdurre il \emph{learning rate} $\eta$: controlla quanto è lungo ogni passo lungo
+        la direzione di discesa. Non è un parametro del modello (come $\theta_0,\theta_1$),
+        è un parametro \emph{dell'algoritmo di addestramento} --- un iperparametro, termine
+        che tornerà centrale in M4.
+  \item Spiegare il criterio di arresto: si ripete l'aggiornamento fino a convergenza,
+        tipicamente quando il gradiente è quasi nullo oppure quando il costo non cala più
+        in modo apprezzabile da un'iterazione all'altra.
+  \item Far notare, con la frase in corsivo della slide, che servono davvero solo tre
+        ingredienti per applicare la discesa del gradiente a \emph{qualunque} problema di
+        ottimizzazione: una funzione di costo derivabile, il suo gradiente, e un learning
+        rate --- una ricetta generale che vedremo riapparire tale e quale nel fitting di un
+        force field (Parte 4) e, molto più avanti, nell'addestramento delle reti (M6).
+\end{enumerate}
+
+\section{Il cammino sulla superficie di costo \tempo{5 min}}
+\msg{Sulla superficie di M2, il GD traccia un cammino che scende verso il minimo,
+ortogonale alle linee di livello; converge più rapidamente se le feature sono
+standardizzate.}
+\dire
+\begin{enumerate}
+  \item Tornare esplicitamente alla superficie di costo con le ellissi concentriche vista
+        in M2, e sovrapporvi mentalmente il percorso seguito dalla discesa del gradiente:
+        una sequenza di passi che si avvicina progressivamente al centro.
+  \item Spiegare la geometria del percorso: a ogni passo, il gradiente (quindi la direzione
+        di spostamento) è perpendicolare alla linea di livello che passa per quel punto ---
+        è la direzione di massima pendenza, per definizione.
+  \item Il punto pratico più importante: se le linee di livello sono ellissi molto
+        allungate (feature su scale molto diverse), il cammino tende a zigzagare
+        inefficientemente; se sono quasi circolari (feature standardizzate, come fatto in
+        M1/M2), il cammino punta quasi dritto al centro e la convergenza è molto più
+        rapida.
+  \item Chiudere anticipando esplicitamente la regola pratica della slide successiva:
+        standardizzare le feature prima di applicare il gradient descent non è un dettaglio
+        tecnico, è quello che rende il metodo efficiente.
+\end{enumerate}
+
+\section{Il learning rate \tempo{6 min}}
+\msg{$\eta$ troppo piccolo converge lentamente; troppo grande oscilla o diverge; un
+learning rate decrescente aiuta a stabilizzarsi vicino al minimo.}
+\dire
+\begin{enumerate}
+  \item Presentare i tre regimi qualitativi, aiutandosi con la figura (learning curve):
+        $\eta$ molto piccolo $\to$ il costo scende, ma lentissimamente, servono moltissime
+        iterazioni; $\eta$ ben scelto $\to$ scende rapidamente verso il minimo; $\eta$
+        troppo grande $\to$ i passi ``superano'' il minimo, il costo può oscillare o persino
+        \emph{aumentare} a ogni iterazione (divergenza).
+  \item Spiegare come si sceglie $\eta$ in pratica: non esiste una formula magica, si
+        procede per tentativi guardando la curva del costo durante le prime iterazioni; se
+        il costo sale o oscilla vistosamente, si riduce $\eta$.
+  \item Introdurre l'idea del learning rate decrescente (o adattivo): iniziare con passi più
+        grandi per avvicinarsi rapidamente alla zona del minimo, poi ridurre
+        progressivamente $\eta$ per non ``sorvolare'' il minimo una volta nelle vicinanze
+        --- anticipa il parametro \texttt{learning\_rate="invscaling"} che si vedrà nel
+        codice con \texttt{SGDRegressor}.
+  \item Collegare esplicitamente il concetto di learning rate al concetto più generale di
+        iperparametro (si sceglie \emph{prima} di addestrare, non lo impara l'algoritmo da
+        solo) --- primo vero iperparametro del corso, altri arriveranno in M4.
+\end{enumerate}
+\dom{``Come scelgo $\eta$ in pratica, senza fare tentativi alla cieca?'' --- Si parte con un
+valore piccolo, si osserva la curva del costo nelle prime decine di iterazioni: se scende
+in modo fluido si prova ad aumentarlo; se oscilla o sale si riduce. Esistono anche metodi
+adattivi (Adam e simili, M6) che regolano $\eta$ automaticamente durante l'addestramento.}
+
+\section{Convergenza, convessità e scaling \tempo{5 min}}
+\msg{Per la regressione lineare $J$ è convessa (un solo minimo); per le reti ci sono
+minimi locali. Standardizzare le feature rende la convergenza molto più rapida.}
+\dire
+\begin{enumerate}
+  \item Ribadire, come chiusura della Parte 1, perché per la regressione lineare la
+        discesa del gradiente è garantita convergere al minimo \emph{globale}: la funzione
+        di costo MSE è convessa, non ha altri minimi in cui restare intrappolati.
+  \item Anticipare, senza approfondire (si tornerà in M6), che per modelli non lineari come
+        le reti neurali $J$ ha in generale \emph{più} minimi locali: il gradient descent
+        trova \emph{un} minimo, non necessariamente il migliore possibile --- ma in pratica,
+        per le reti, è quasi sempre sufficientemente buono.
+  \item Chiudere con la regola pratica riquadrata: standardizzare sempre le feature
+        \emph{prima} di applicare il gradient descent. Motivarla ricollegandosi
+        esplicitamente alla slide precedente (linee di livello più ``rotonde'', percorso più
+        diretto, convergenza più rapida) e a M1 (lo \texttt{StandardScaler} già introdotto
+        lì per altri motivi, qui torna utile anche per l'ottimizzazione).
+\end{enumerate}
+
+\subsection{Parte 2 --- Varianti}
+
+\section{Separatore --- Parte 2} Annunciare: ``lo stesso algoritmo, tre modi diversi di
+usare i dati a ogni passo''.
+
+\section{Batch gradient descent \tempo{4 min}}
+\msg{A ogni passo si usa tutto il dataset: cammino stabile e liscio, ma costoso su
+dataset enormi.}
+\dire
+\begin{enumerate}
+  \item Presentare il batch GD come la versione ``di base'' già vista implicitamente nelle
+        slide precedenti: la formula del gradiente usa la somma su \emph{tutti} gli $m$
+        esempi del training set, a ogni singolo passo.
+  \item Spiegare il vantaggio: essendo calcolato su tutto il dataset, il gradiente è una
+        stima molto precisa della direzione di discesa, quindi il cammino verso il minimo è
+        stabile e liscio, senza oscillazioni casuali.
+  \item Spiegare lo svantaggio, che motiva l'intera Parte 2: ogni singolo passo richiede di
+        leggere e processare \emph{tutti} gli $m$ esempi --- con dataset enormi (milioni di
+        molecole), un solo passo può diventare lentissimo.
+  \item Chiudere con la nota a piè di slide: ottimo quando i dati stanno comodamente in
+        memoria; meno adatto a dataset molto grandi --- apre naturalmente alla prossima
+        slide.
+\end{enumerate}
+
+\section{Stochastic gradient descent (SGD) \tempo{6 min}}
+\msg{Un solo esempio a caso per passo: economico ma rumoroso; il rumore può aiutare a
+sfuggire ai minimi locali (utile per le reti).}
+\dire
+\begin{enumerate}
+  \item Presentare l'idea opposta al batch: invece di usare tutti gli $m$ esempi, si sceglie
+        un \emph{singolo} esempio a caso e si usa il suo gradiente (calcolato su quel solo
+        punto) come stima approssimata del gradiente vero.
+  \item Spiegare perché questo è molto più economico per passo (un solo esempio invece di
+        $m$), ma anche perché il cammino risultante è rumoroso: la stima del gradiente da un
+        singolo esempio può puntare in una direzione anche molto diversa dalla vera
+        direzione di discesa media --- da qui il cammino a ``zigzag''.
+  \item Introdurre un punto sottile e importante da anticipare per M6: quello che sembra un
+        difetto (il rumore) può in realtà essere un vantaggio con funzioni di costo non
+        convesse (le reti neurali), perché il rumore può far ``uscire'' l'ottimizzazione da
+        un minimo locale mediocre.
+  \item Far notare che, pur zigzagando, SGD converge ``in media'' verso il minimo; spesso si
+        riduce $\eta$ nel tempo (learning rate decrescente, visto due slide fa) per
+        stabilizzare il comportamento vicino al minimo invece di continuare a oscillare.
+  \item Chiudere con la nota a piè di slide: adatto a dataset enormi e all'apprendimento
+        ``online'', dove i dati arrivano progressivamente nel tempo invece di essere tutti
+        disponibili fin dall'inizio.
+\end{enumerate}
+
+\section{Mini-batch gradient descent \tempo{5 min}}
+\msg{Compromesso pratico (gruppi di 32--256 esempi): meno rumoroso di SGD, più scalabile
+del batch, sfrutta bene l'hardware --- lo standard per le reti neurali.}
+\dire
+\begin{enumerate}
+  \item Presentare il mini-batch esplicitamente come il compromesso fra i due estremi appena
+        visti: invece di tutto il dataset (batch) o un solo esempio (SGD), si usa un piccolo
+        gruppo di esempi (tipicamente 32--256) per stimare il gradiente a ogni passo.
+  \item Spiegare in che senso è un compromesso su entrambi i fronti: meno rumoroso di SGD
+        (la media su un gruppo di esempi è più stabile di un singolo esempio) ma molto più
+        scalabile del batch puro (non serve leggere tutto il dataset a ogni passo).
+  \item Aggiungere il motivo pratico, spesso decisivo: le operazioni su un mini-batch si
+        vettorializzano bene su CPU/GPU (moltiplicazioni matriciali su blocchi), sfruttando
+        l'hardware molto meglio di un ciclo esempio-per-esempio.
+  \item Sottolineare perché è la scelta \emph{standard} per addestrare le reti neurali (tema
+        che riprenderemo interamente in M6): è il miglior compromesso pratico fra
+        stabilità, velocità e uso efficiente dell'hardware.
+  \item Definire il termine di gergo nel blocco finale: un'\emph{epoca} è un passaggio
+        completo su tutti i dati del training set, suddiviso in molti mini-batch --- termine
+        che si userà costantemente da qui in avanti nel corso.
+\end{enumerate}
+
+\section{Batch vs SGD vs mini-batch \tempo{4 min}}
+\msg{Tabella e figura di sintesi: stessi minimi (per $J$ convessa), diverso costo per
+passo e diverso rumore del cammino.}
+\dire Percorrere la tabella riga per riga collegandola esplicitamente alle tre slide
+precedenti: batch usa tutti gli $m$ esempi e produce un cammino liscio (slide ``Batch
+gradient descent''); SGD ne usa 1 e produce un cammino molto rumoroso (slide ``Stochastic
+gradient descent''); mini-batch usa un gruppo intermedio e produce un cammino intermedio
+(slide ``Mini-batch''). Leggere poi la figura a fianco, facendo notare visivamente la
+differenza fra i tre percorsi verso il minimo. Chiudere con il messaggio della nota a piè
+di slide: per una funzione di costo convessa come l'MSE, tutte e tre le varianti
+convergono \emph{allo stesso} minimo --- la scelta fra loro è una questione di costo
+computazionale e di rumore, non di qualità della soluzione finale.
+
+\subsection{Parte 3 --- Implementazione}
+
+\section{Separatore --- Parte 3} Annunciare: ``ora scriviamo tutto questo in codice, con lo
+stesso schema a mano $\to$ pacchetti visto in M2''.
+
+\section{In codice (1): gradiente e costo \tempo{5 min}}
+\msg{\texttt{J} e \texttt{grad} sono la traduzione diretta delle formule viste in teoria;
+il gradiente è un vettore, una componente per parametro.}
+\dire
+\begin{enumerate}
+  \item Presentare il contesto: si riprende l'esempio degli alcoli di M2 (una feature
+        standardizzata), per poter verificare visivamente ogni passaggio prima di passare a
+        FreeSolv nel laboratorio.
+  \item Mostrare la funzione \texttt{J(theta)}: calcola esattamente l'MSE, la media dei
+        quadrati dei residui --- stessa definizione di M2, ora come funzione Python
+        richiamabile.
+  \item Mostrare la funzione \texttt{grad(theta)}: implementa letteralmente la formula
+        $\tfrac2m X_b^\top(X_b\boldsymbol\theta-\mathbf y)$ vista nella slide del gradiente
+        --- una traduzione riga per riga, simbolo per simbolo.
+  \item Eseguire la cella con un punto di partenza arbitrario \texttt{theta = [70.0, 0.0]} e
+        leggere il costo e il gradiente iniziali: il gradiente non nullo indica che non
+        siamo ancora al minimo, e la sua direzione (e verso) ci dice da che parte muoverci
+        --- prepara concettualmente la prossima slide.
+  \item Far notare che il gradiente è un \emph{vettore}, con una componente per ogni
+        parametro del modello (qui 2: intercetta e pendenza) --- non un singolo numero.
+\end{enumerate}
+
+\section{In codice (2): batch gradient descent a mano \tempo{7 min}}
+\msg{Un \texttt{for} con una sola riga di aggiornamento è tutto il cuore dell'algoritmo;
+converge esattamente alla soluzione della Normal Equation di M2.}
+\dire
+\begin{enumerate}
+  \item Presentare la funzione \texttt{batch\_gd}: un ciclo \texttt{for} che ripete, per un
+        numero fissato di passi, l'aggiornamento
+        $\theta\leftarrow\theta-\eta\cdot\texttt{grad(theta)}$ --- la regola di
+        aggiornamento vista in teoria, tradotta in una singola riga di Python.
+  \item Far notare quanto sia \emph{poco} codice per un'idea che sembrava complessa in
+        teoria: tutto l'algoritmo della discesa del gradiente sta in tre righe (il ciclo, la
+        chiamata a \texttt{grad}, l'aggiornamento).
+  \item Eseguire la cella dal vivo con \texttt{eta=0.3} e \texttt{steps=60}, partendo dallo
+        stesso punto iniziale della slide precedente.
+  \item Il momento più importante della slide: eseguire
+        \texttt{np.allclose(theta\_gd, theta\_opt, atol=1e-3)} e leggere \texttt{True} ---
+        la verifica sperimentale che il punto a cui si arriva scendendo un passo alla volta
+        coincide (a meno di una piccola tolleranza numerica) con la soluzione esatta della
+        Normal Equation calcolata in M2. Stesso minimo, due strade diverse per arrivarci.
+  \item Insistere sul significato pedagogico di questa verifica: non è un caso che
+        coincidano, è la dimostrazione pratica che i due metodi risolvono \emph{lo stesso}
+        problema di minimizzazione, come annunciato fin dalla prima slide di oggi.
+\end{enumerate}
+
+\section{In codice (3): effetto del learning rate \tempo{5 min}}
+\msg{Si traccia il costo a ogni iterazione (la learning curve): se sale, $\eta$ è troppo
+grande; se scende molto piano, è troppo piccolo.}
+\dire
+\begin{enumerate}
+  \item Presentare il codice: lo stesso ciclo di discesa del gradiente, ripetuto per tre
+        valori di $\eta$ diversi (0.02, 0.3, 1.02), salvando il costo \texttt{J(th)} a ogni
+        iterazione in una lista.
+  \item Collegare esplicitamente ai tre regimi qualitativi descritti nella slide di teoria
+        sul learning rate: eseguire la cella e, se possibile, mostrare/disegnare le tre
+        curve --- $\eta=0.02$ scende ma molto lentamente; $\eta=0.3$ converge in modo
+        rapido e stabile; $\eta=1.02$ diverge (il costo aumenta a ogni iterazione invece di
+        diminuire).
+  \item Dare la regola diagnostica pratica, da riusare sempre: tracciare il costo a ogni
+        iterazione (la ``learning curve'') è il primo controllo da fare quando si addestra
+        un modello iterativo; se il costo sale invece di scendere, il learning rate è quasi
+        certamente troppo grande.
+  \item Anticipare che questa stessa diagnosi (curva del costo/della loss) sarà uno
+        strumento centrale anche per le reti neurali in M6, dove si useranno grafici
+        identici a questo.
+\end{enumerate}
+
+\section{In codice (4): SGD e mini-batch a mano \tempo{6 min}}
+\msg{Si mescolano i dati e si itera sui mini-batch; il parametro \texttt{bs} (batch size)
+controlla il compromesso rumore/costo per passo visto in teoria.}
+\dire
+\begin{enumerate}
+  \item Presentare la funzione \texttt{minibatch\_gd}: a ogni epoca si mescolano
+        (\texttt{shuffle}) gli indici degli esempi, poi si scorre il dataset a blocchi di
+        dimensione \texttt{bs}, aggiornando \texttt{theta} dopo ogni blocco.
+  \item Spiegare perché si mescolano i dati a ogni epoca: per evitare che l'ordine in cui i
+        dati compaiono nel dataset introduca un bias sistematico nell'ottimizzazione (ad
+        esempio se le molecole fossero ordinate per tipo).
+  \item Far notare esplicitamente la doppia natura del parametro \texttt{bs}: con
+        \texttt{bs=1} questa funzione implementa esattamente SGD (un esempio per
+        aggiornamento); con \texttt{bs=32} implementa il mini-batch --- \emph{lo stesso
+        codice} copre entrambe le varianti viste in teoria, cambia solo un parametro.
+  \item Collegare al concetto di epoca introdotto in teoria: il ciclo esterno sulle
+        \texttt{epochs} corrisponde esattamente ai passaggi completi sul dataset definiti
+        nella slide ``Mini-batch gradient descent''.
+\end{enumerate}
+
+\section{In codice (5): con scikit-learn (SGDRegressor) \tempo{5 min}}
+\msg{\texttt{SGDRegressor} automatizza tutto il ciclo scritto a mano; in pratica è questo
+(o gli optimizer di Keras, M6) che si usa davvero.}
+\dire
+\begin{enumerate}
+  \item Presentare \texttt{SGDRegressor} come l'equivalente, in scikit-learn,
+        dell'\texttt{LinearRegression} di M2, ma che addestra con discesa stocastica del
+        gradiente invece che con la Normal Equation.
+  \item Leggere i parametri principali: \texttt{loss="squared\_error"} (minimizza l'MSE,
+        come tutto quello visto finora), \texttt{penalty=None} (nessuna regolarizzazione
+        per ora --- tema di M4), \texttt{learning\_rate="invscaling"} (il learning rate
+        decrescente anticipato nella slide di teoria sul learning rate), \texttt{eta0}
+        (valore iniziale di $\eta$).
+  \item Eseguire \texttt{fit} e \texttt{predict} e far notare che le prestazioni sono
+        sostanzialmente identiche a quelle della Normal Equation --- stesso problema,
+        stesso risultato, un'altra implementazione pronta all'uso.
+  \item Chiudere con il messaggio pedagogico di sintesi dell'intera Parte 3: il ciclo
+        scritto a mano nelle slide precedenti serve a \emph{capire davvero} cosa succede
+        passo per passo; in pratica, nel lavoro quotidiano, si userà quasi sempre uno
+        strumento pronto come \texttt{SGDRegressor} (o, da M6 in poi, gli optimizer di
+        Keras/TensorFlow, che sono la stessa idea con qualche raffinamento in più).
+\end{enumerate}
+
+\subsection{Parte 4 --- Force field}
+
+\section{Separatore --- Parte 4} Segnalare che questo è il cuore ``materiali'' della
+lezione: vale la pena rallentare il ritmo qui, è il ponte più diretto fra ML e simulazione
+molecolare di tutto il modulo.
+
+\section{Che cos'è un force field \tempo{6 min}}
+\msg{Un force field descrive l'energia di un sistema molecolare come somma di termini
+(legami, angoli, non-legati) ciascuno con parametri da calibrare --- esempio: il
+potenziale armonico di legame.}
+\dire
+\begin{enumerate}
+  \item Introdurre il concetto per chi non lo conoscesse ancora in dettaglio: un force
+        field è un modello matematico dell'energia di un sistema molecolare, scritto come
+        somma di termini semplici (legami, angoli di valenza, torsioni, interazioni non
+        legate come van der Waals ed elettrostatica).
+  \item Presentare l'esempio più semplice possibile, il termine di legame armonico:
+        $U(r)=\tfrac12k(r-r_0)^2$ --- letteralmente l'energia di una molla, dove $r$ è la
+        distanza di legame istantanea.
+  \item Identificare esplicitamente i \emph{parametri} di questo modello: $k$ (la costante
+        di forza della molla, quanto è ``rigido'' il legame) e $r_0$ (la distanza di
+        equilibrio, dove l'energia è minima).
+  \item Il punto chiave della slide: questi parametri non si indovinano, si
+        \alert{calibrano} confrontando le previsioni del modello con dati di riferimento ---
+        tipicamente energie o forze da esperimenti o da calcoli più accurati (ab-initio,
+        DFT) o da dinamica molecolare.
+  \item Leggere il disegno: la parabola del potenziale armonico, con il minimo esattamente
+        in $r_0$ --- letteralmente la stessa forma della funzione di costo $J$ vista nelle
+        prime slide della lezione, non a caso.
+\end{enumerate}
+
+\section{Calibrare un force field = minimizzare un errore \tempo{6 min}}
+\msg{Si scelgono $k$ ed $r_0$ minimizzando l'MSE fra energia del modello e valori di
+riferimento --- esattamente il problema del ML, risolto con il gradient descent.}
+\dire
+\begin{enumerate}
+  \item Formalizzare quanto appena detto a parole: dato un insieme di dati di riferimento
+        $U_{\text{ref},i}$ (misurati o calcolati per diverse geometrie $r_i$), si definisce
+        una funzione di costo $J(k,r_0)$ come errore quadratico medio fra l'energia
+        prevista dal modello $U(r_i;k,r_0)$ e il valore di riferimento.
+  \item Far notare che questa $J(k,r_0)$ è, dal punto di vista matematico, \emph{esattamente
+        la stessa forma} della funzione di costo MSE vista dall'inizio della lezione ---
+        cambiano solo i nomi: $k,r_0$ al posto di $\theta_0,\theta_1$; l'energia
+        $U_{\text{ref}}$ al posto della proprietà $y$ da predire.
+  \item Il punto che rende questa slide memorabile: si minimizza $J(k,r_0)$ esattamente con
+        gli stessi strumenti già visti oggi --- calcolo del gradiente rispetto ai
+        parametri, discesa del gradiente, learning rate. Nessuna tecnica nuova, solo
+        un'applicazione diversa dell'identica ricetta.
+  \item Leggere ad alta voce la frase in corsivo al centro della slide, lasciandola
+        risuonare qualche secondo prima di proseguire: ``è esattamente il problema del ML:
+        parametri, funzione di costo, gradient descent''. È il momento clou concettuale di
+        tutto il modulo.
+\end{enumerate}
+
+\section{La stessa matematica, due linguaggi \tempo{5 min}}
+\msg{Tabella di corrispondenza diretta: parametri, dati, costo e ottimizzazione
+coincidono fra machine learning e calibrazione di un force field.}
+\dire Percorrere la tabella riga per riga, facendo da ``dizionario'' fra i due mondi: dove
+il ML parla di parametri $\boldsymbol\theta$ (i pesi del modello), il force field parla di
+$k, r_0,\dots$ (le costanti fisiche del potenziale); dove il ML ha coppie
+$(\mathbf x_i,y_i)$ come dati, il force field ha coppie $(r_i, U_{\text{ref},i})$; in
+entrambi i casi il costo è un MSE, e in entrambi i casi si minimizza con la discesa del
+gradiente. Chiudere leggendo la nota a piè di slide e commentandola: un force field è, in
+questo senso preciso, ``un modello con pochi parametri fisicamente interpretabili''
+(esattamente come i descrittori di M1 erano feature fisicamente interpretabili, in
+contrasto con i fingerprint) --- e calibrarlo \emph{è}, letteralmente, addestrarlo.
+
+\section{In codice: fittare un potenziale con il gradient descent \tempo{6 min}}
+\msg{Lo stesso schema di codice della Parte 3, applicato ora a $(k,r_0)$ invece che a
+$(\theta_0,\theta_1)$; il modello è non lineare in $r_0$, eppure il GD funziona lo stesso.}
+\dire
+\begin{enumerate}
+  \item Presentare le tre funzioni \texttt{U}, \texttt{loss}, \texttt{grads}: sono lo stesso
+        schema (modello, costo, gradiente) delle slide di codice della Parte 3, solo con
+        $(k, r_0)$ al posto di $(\theta_0,\theta_1)$ e \texttt{r}/\texttt{U\_ref} al posto
+        di \texttt{X}/\texttt{y}.
+  \item Far notare un dettaglio tecnico importante ma non bloccante: qui il gradiente è
+        scritto \emph{analiticamente a mano} (le derivate parziali di \texttt{loss}
+        rispetto a $k$ e $r_0$), non tramite un pacchetto di differenziazione automatica ---
+        un buon momento per menzionare che esistono strumenti (autodiff, visti concettualmente
+        in M0) che calcolano queste derivate automaticamente, utili quando i modelli
+        diventano più complessi (M6).
+  \item Eseguire (concettualmente o dal vivo) il ciclo di discesa del gradiente per 4000
+        iterazioni e leggere il risultato: $k\approx50$, $r_0\approx1.2$ --- i ``parametri
+        veri'' che avevano generato i dati sintetici di riferimento.
+  \item Il punto pedagogico più importante della slide, esplicitato nella nota a piè:
+        questo modello è \emph{non lineare} in $r_0$ (compare al quadrato dentro il
+        potenziale) --- per un modello del genere \emph{non esiste} una Normal Equation, una
+        formula chiusa. Il gradient descent funziona comunque, senza modifiche concettuali:
+        è la prima dimostrazione pratica del perché il GD sia lo strumento
+        \emph{necessario} (non solo comodo) per i modelli non lineari, tema che esploderà
+        in M6 con le reti neurali.
+\end{enumerate}
+\dom{``Si possono fittare potenziali più complessi di quello armonico?'' --- Sì, è uno
+degli esercizi proposti nel notebook: aggiungere un termine anarmonico (ad esempio un
+termine cubico) e verificare che il gradient descent continua a funzionare, semplicemente
+con un parametro in più da stimare.}
+
+\section{Perché conta per i materiali \tempo{5 min}}
+\msg{Force field coarse-grained (Martini, hPF-MD) e potenziali appresi dal ML condividono
+lo stesso strumento di ottimizzazione: il gradient descent collega data-driven e
+simulazione fisica.}
+\dire
+\begin{enumerate}
+  \item Collegare l'esempio giocattolo appena visto ai force field usati realmente nella
+        simulazione dei materiali: i force field coarse-grained (Martini, hPF-MD, citati
+        anche nel brief del corso) hanno decine o centinaia di parametri, calibrati
+        esattamente con lo stesso tipo di procedura di minimizzazione appena vista in
+        piccolo.
+  \item Introdurre il concetto, sempre più diffuso in letteratura, di \emph{potenziale
+        appreso dal machine learning} (machine-learned potential): invece di poche decine
+        di parametri fisicamente interpretabili come $k$ e $r_0$, si usa un modello
+        flessibile (spesso una rete neurale, M6) addestrato con discesa del gradiente su
+        migliaia di energie e forze calcolate ab-initio.
+  \item Il messaggio di chiusura della Parte 4, che è anche uno dei messaggi-chiave
+        dell'intero corso: lo stesso strumento matematico (il gradient descent) collega il
+        mondo \emph{data-driven} (regressione su descrittori, quello che facciamo da M2) e
+        il mondo della \emph{simulazione fisica} (force field, calibrati con la stessa
+        tecnica) --- non sono due mondi separati, condividono il motore di ottimizzazione.
+  \item Segnalare, come nella nota a piè di slide, che questo tema tornerà nei moduli
+        avanzati e nei progetti finali, per chi vorrà approfondire il collegamento fra ML e
+        simulazione molecolare.
+\end{enumerate}
+
+\subsection{Parte 5 --- Laboratorio FreeSolv}
+
+\section{Separatore --- Parte 5} Segnalare il cambio di registro verso l'applicazione
+pratica: si torna a FreeSolv, questa volta risolto con il gradient descent invece che con
+la Normal Equation.
+
+\section{Il gradient descent sulla regressione FreeSolv \tempo{4 min}}
+\msg{Si riprende il QSPR di M2 (9 descrittori) e lo si risolve con il batch gradient
+descent, verificando che converge alla stessa soluzione della Normal Equation.}
+\dire
+\begin{enumerate}
+  \item Ricordare in breve il problema (già visto in M2): predire $\Delta G_{hyd}$ su
+        FreeSolv a partire dai 9 descrittori RDKit costruiti in M1.
+  \item Annunciare l'obiettivo specifico di oggi: risolvere lo \emph{stesso} identico
+        problema con il batch gradient descent, invece che con la Normal Equation usata in
+        M2, e verificare numericamente che si arriva alla stessa soluzione.
+  \item Annunciare anche il confronto con \texttt{SGDRegressor} di scikit-learn, per
+        chiudere il cerchio fra implementazione a mano e strumento pronto, come fatto per
+        l'esempio degli alcoli nella Parte 3.
+  \item Leggere il blocco ``Obiettivo didattico'' e sottolinearne il significato:
+        dimostrare concretamente, su un caso reale e non solo su un esempio giocattolo a una
+        variabile, che ``saltare al minimo'' (M2) e ``scenderci'' (M3) danno lo stesso
+        risultato --- ma il gradient descent è quello che scala quando la Normal Equation
+        smette di essere praticabile (fingerprint, dataset enormi, reti neurali).
+\end{enumerate}
+
+\section{Laboratorio: batch GD su FreeSolv \tempo{5 min}}
+\msg{Stesso loop dell'esempio a una variabile, ora su 9 descrittori; si traccia l'RMSE sul
+test a ogni iterazione.}
+\dire
+\begin{enumerate}
+  \item Far notare che il codice è, di nuovo, lo stesso schema già visto più volte oggi:
+        inizializzare \texttt{theta} a zero, poi ciclare calcolando il gradiente su tutto il
+        training set e aggiornando \texttt{theta} --- l'unica differenza rispetto
+        all'esempio a una variabile è che ora \texttt{Xb} ha 10 colonne (9 descrittori più
+        l'intercetta) invece di 2.
+  \item Eseguire la cella dal vivo per 300 iterazioni con $\eta=0.1$.
+  \item Mostrare il confronto immediato con la Normal Equation calcolata nella stessa cella
+        (\texttt{theta\_ne}): prepara la verifica quantitativa della prossima slide.
+  \item Anticipare cosa si vedrà nel grafico successivo: l'RMSE sul test set calcolato a
+        ogni iterazione, che dovrebbe scendere e stabilizzarsi proprio intorno al valore
+        ottenuto in M2 con la Normal Equation.
+\end{enumerate}
+
+\section{Laboratorio: il gradient descent converge alla soluzione esatta \tempo{6 min}}
+\msg{L'RMSE sul test converge al valore della Normal Equation (1.42 kcal/mol);
+\texttt{SGDRegressor} dà lo stesso risultato.}
+\dire
+\begin{enumerate}
+  \item Leggere il grafico: la curva dell'RMSE sul test set scende rapidamente nelle prime
+        iterazioni e poi si stabilizza --- indicando che il gradient descent ha
+        sostanzialmente raggiunto il suo punto di convergenza.
+  \item Il punto quantitativo più importante: il valore a cui si stabilizza è (a meno di
+        piccole differenze numeriche) lo stesso $1.42$ kcal/mol ottenuto in M2 con la Normal
+        Equation --- la verifica, questa volta su un caso reale a 9 feature e non solo
+        sull'esempio giocattolo, che i due metodi risolvono lo stesso problema.
+  \item Aggiungere che anche \texttt{SGDRegressor} di scikit-learn, eseguito sugli stessi
+        dati, converge a un risultato praticamente identico --- tre strade (Normal Equation,
+        batch GD a mano, SGDRegressor), stessa destinazione.
+  \item Sottolineare il messaggio pedagogico conclusivo di questa parte del laboratorio: non
+        importa quale dei tre metodi si scelga per \emph{questo} problema (9 feature, dataset
+        piccolo) --- danno lo stesso risultato. La scelta del metodo conta quando il
+        problema cambia scala, tema della prossima slide.
+\end{enumerate}
+
+\section{Quando preferire il gradient descent \tempo{5 min}}
+\msg{Molte feature, dataset enormi, modelli non lineari: la Normal Equation è perfetta per
+problemi piccoli e lineari, il gradient descent è lo strumento generale.}
+\dire
+\begin{enumerate}
+  \item Riassumere, come chiusura pratica di tutto il modulo, le tre situazioni in cui il
+        gradient descent diventa preferibile o addirittura necessario rispetto alla Normal
+        Equation: molte feature (il costo $\mathcal O(d^3)$ della Normal Equation diventa
+        proibitivo, si pensi ai fingerprint di M1 con migliaia di bit); dataset enormi (SGD e
+        mini-batch possono processare i dati a blocchi, anche in streaming, senza doverli
+        avere tutti in memoria contemporaneamente); modelli non lineari (una rete neurale,
+        M6, non ha nessuna formula chiusa analoga alla Normal Equation --- il gradient
+        descent, o sue varianti più sofisticate, è l'\emph{unico} modo di addestrarla).
+  \item Chiudere leggendo la frase in corsivo: la Normal Equation resta lo strumento
+        perfetto quando il problema è piccolo e lineare (come nei nostri esempi di oggi); il
+        gradient descent è lo strumento \emph{generale}, quello che scala e che si userà
+        per il resto del corso, a partire dalle reti neurali di M6.
+  \item Collegare esplicitamente in avanti: da qui in poi, ogni volta che si addestrerà un
+        modello più complesso di una regressione lineare, sarà una qualche variante del
+        gradient descent (spesso mini-batch, con qualche raffinamento come Adam) a fare il
+        lavoro dietro le quinte.
+\end{enumerate}
+
+\subsection{Parte 6 --- Sintesi}
+
+\section{Separatore --- Parte 6} Ultimo cambio di passo prima di tirare le fila di tutta la
+lezione.
+
+\section{Il laboratorio in sintesi \tempo{3 min}}
+\msg{Tre parti del notebook: A (GD su una variabile), B (fitting del potenziale), C
+(FreeSolv) --- stesso schema delle slide di oggi.}
+\dire Ripercorrere le tre parti del notebook una alla volta, collegandole esplicitamente
+alle Parti della lezione appena fatta: la Parte A (GD su una variabile: batch, learning
+rate, SGD/mini-batch) corrisponde alle Parti 1--3 di oggi; la Parte B (fitting dei
+parametri $k,r_0$ di un potenziale) corrisponde alla Parte 4; la Parte C (FreeSolv: batch
+GD che converge alla Normal Equation, confronto con \texttt{SGDRegressor}) corrisponde alla
+Parte 5. Segnalare gli esercizi suggeriti (trovare il massimo $\eta$ ancora stabile,
+confrontare SGD e batch in numero di valutazioni del gradiente, provare il GD senza
+scaling delle feature e osservare la differenza di convergenza, aggiungere un termine
+anarmonico al potenziale) come compiti per consolidare quanto visto oggi.
+
+\section{Da ricordare di oggi \tempo{4 min}}
+\msg{GD iterativo con learning rate; tre varianti (batch/SGD/mini-batch); stesso problema
+del fitting di un force field; strumento indispensabile per i modelli non lineari (M6).}
+\dire Leggere i cinque punti della slide uno per uno, collegando ciascuno al momento della
+lezione in cui è stato costruito: (1) la regola di aggiornamento
+$\boldsymbol\theta\leftarrow\boldsymbol\theta-\eta\nabla J$ (Parte 1); (2) il ruolo cruciale
+del learning rate, coi suoi tre regimi (Parte 1, slide del learning rate); (3) le tre
+varianti batch/SGD/mini-batch, coi rispettivi compromessi (Parte 2); (4) l'analogia con la
+calibrazione di un force field, lo stesso problema in un linguaggio diverso (Parte 4); (5)
+il motivo per cui il GD è lo strumento generale, indispensabile per i modelli non lineari
+che incontreremo a partire da M6.
+
+\section{Testo consigliato \tempo{2 min}}
+\msg{Géron, Cap.~4 (Gradient Descent: batch, stochastic, mini-batch, learning rate e
+convergenza); si lancia M4 (validazione, overfitting, regolarizzazione).}
+\dire Indicare il capitolo come riferimento per chi vuole rivedere con calma le formule e
+le varianti. Segnalare esplicitamente il collegamento ai materiali richiamato nella slide
+(calibrazione di force field e potenziali appresi dal ML) come filo che proseguirà nei
+moduli avanzati. Chiudere annunciando il titolo e il tema del prossimo modulo: M4, dove si
+affronteranno validazione, overfitting e regolarizzazione --- cosa succede quando il
+modello ha troppi parametri rispetto ai dati disponibili, tema già anticipato più volte
+oggi (collinearità, feature ridondanti).
+\libro{A.~Géron, \emph{Hands-On Machine Learning}, O'Reilly --- Cap.~4.}
+
+\vspace{1em}
+\noindent\colorbox{matlight}{\parbox{\dimexpr\textwidth-2\fboxsep}{%
+\textbf{Promemoria di ritmo.} Con la narrazione passo-passo qui sopra, le sole Parti 1--3
+(slide 4--21: idea, varianti, implementazione) valgono da sole $\sim$100 minuti: bastano
+abbondantemente per una lezione di 90 minuti, anche fermandosi prima dell'analogia force
+field. Cuore concettuale assoluto: slide 5--7 (idea, gradiente, regola di aggiornamento),
+9 (learning rate) e le slide di codice 18--19. La Parte 4 (force field, slide 23--27) è il
+ponte ai materiali: non va saltata se si prosegue oltre i 90 minuti. Se il tempo stringe
+nella Parte 2, comprimere 12--14 (varianti, una sintesi orale basta, la tabella di slide 15
+riassume già tutto) e nella Parte 6 comprimere 34 (sintesi lab). Eseguire sempre dal vivo
+almeno il batch GD (slide 18) e il fitting del potenziale (slide 26).}}
+
+\end{document}

@@ -1,0 +1,656 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  MaterIA Molecolare — Modulo M1: Descrittori e dati molecolari (versione estesa)
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+%  Immagini in ./img/ ; codice con listings
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{chemfig}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: solo il numero di pagina, piccolo e discreto
+\setbeamertemplate{footline}{%
+  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
+  \vspace*{0.3cm}}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{MaterIA Molecolare}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M1 --- Descrittori e dati molecolari}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 2 \;\textbar\; Dalla molecola a un vettore di numeri: SMILES, descrittori, fingerprint}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \begin{enumerate}\small
+        \item Perché servono i \alert{descrittori} (featurization)
+        \item Rappresentare una molecola: \alert{SMILES}, grafo, 3D
+        \item Descrittori \alert{fisico-chimici} (+ codice RDKit)
+        \item La molecola come \alert{punto}: spazio delle feature, ridondanza, scaling
+        \item \alert{Fingerprint} (ECFP/Morgan) e similarità di Tanimoto (+ codice)
+        \item Feature dei \alert{materiali}, dataset e buone pratiche
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{block}{Dove siamo}
+        \centering
+        \begin{tikzpicture}[font=\scriptsize, node distance=0.22cm]
+          \node[draw=matgray,rounded corners,fill=white,minimum width=1.9cm](s){Struttura};
+          \node[draw=mataccent,thick,rounded corners,fill=matlight,minimum width=1.9cm,below=of s](d){\textbf{Descrittore}};
+          \node[draw=matgray,rounded corners,fill=white,minimum width=1.9cm,below=of d](m){Modello};
+          \node[draw=matgray,rounded corners,fill=white,minimum width=1.9cm,below=of m](p){Proprietà};
+          \draw[-{Stealth}](s)--(d);\draw[-{Stealth}](d)--(m);\draw[-{Stealth}](m)--(p);
+        \end{tikzpicture}\\[0.2em]
+        Oggi: il passo \textbf{featurization}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Perché servono i descrittori}
+\section{Parte 1 — Featurization}
+
+\begin{frame}{Un modello vuole numeri, non molecole}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Gli algoritmi di ML lavorano su \alert{vettori di numeri}
+              $\mathbf{x}\in\mathbb{R}^d$.
+        \item Una molecola, di per sé, è un \emph{grafo} di atomi e legami: va
+              \alert{tradotta} in numeri.
+        \item Questa traduzione è la \alert{featurization} (o \emph{feature engineering}).
+        \item È il passo dove entra la \alert{chimica/fisica}: la qualità delle feature conta
+              spesso più dell'algoritmo.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \node (mol) {\includegraphics[width=2.2cm]{img/fig_styrene.png}};
+        \node[right=1.3cm of mol, align=left] (vec)
+          {$\mathbf{x}=\begin{bmatrix}104.15\\2.95\\0.0\\\vdots\end{bmatrix}$};
+        \draw[-{Stealth[length=3mm]},thick,mataccent]
+              (mol.east) -- (vec.west) node[midway,above]{featurize};
+      \end{tikzpicture}\\[0.2em]
+      \smallcite{stirene $\to$ vettore di descrittori}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Che cosa rende ``buona'' una feature}
+  \begin{itemize}
+    \item \alert{Informativa}: correla con la proprietà target (es.\ la polarità per la
+          solubilità).
+    \item \alert{Interpretabile} (quando possibile): un significato fisico aiuta a fidarsi
+          del modello.
+    \item \alert{Robusta}: calcolabile in modo riproducibile da tutte le molecole.
+    \item \alert{Non ridondante}: feature troppo correlate aggiungono poco (M4).
+  \end{itemize}
+  \vspace{0.3em}
+  \begin{block}{Tre famiglie (le vedremo oggi)}
+    descrittori \textbf{fisico-chimici} (interpretabili) $\cdot$ \textbf{fingerprint}
+    strutturali (similarità) $\cdot$ feature \textbf{3D / da simulazione}.
+  \end{block}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{Rappresentare una molecola}
+\section{Parte 2 — Rappresentazioni}
+
+\begin{frame}{Tre livelli di rappresentazione}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize, node distance=1.0cm,
+    b/.style={draw=matblue,thick,rounded corners,fill=matlight,minimum width=3.0cm,minimum height=1.3cm,align=center}]
+    \node[b](a){\textbf{1D --- SMILES}\\\scriptsize \texttt{C=Cc1ccccc1}};
+    \node[b,right=of a](g){\textbf{2D --- grafo}\\\scriptsize atomi + legami};
+    \node[b,right=of g](t){\textbf{3D --- coordinate}\\\scriptsize conformazione};
+    \draw[-{Stealth},thick,mataccent](a)--(g);
+    \draw[-{Stealth},thick,mataccent](g)--(t);
+  \end{tikzpicture}
+  \vspace{0.5em}
+  \begin{itemize}\small
+    \item Salendo da 1D a 3D si aggiunge \alert{informazione} ma anche \alert{costo} e
+          ambiguità (conformeri).
+    \item La scelta dipende dalla proprietà: per molte proprietà basta 1D/2D.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Lo SMILES}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \begin{itemize}
+        \item \alert{SMILES} = \emph{Simplified Molecular-Input Line-Entry System}: una
+              \alert{stringa} che descrive la molecola.
+        \item Atomi: \texttt{C N O}; aromatici minuscoli: \texttt{c1ccccc1} (benzene).
+        \item Legami: singolo (implicito), \texttt{=} doppio, \texttt{\#} triplo.
+        \item Rami fra parentesi: \texttt{CC(=O)O} (acido acetico).
+        \item Compatto e standard: ideale per i \alert{database}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      \fbox{\includegraphics[width=0.8\textwidth]{img/fig_styrene.png}}\\[0.2em]
+      \smallcite{\texttt{C=Cc1ccccc1} $\to$ stirene}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{SMILES: qualche esempio}
+  \centering
+  \begin{tabular}{@{}llp{0.42\textwidth}@{}}
+    \toprule
+    \textbf{Molecola} & \textbf{SMILES} & \textbf{Note} \\
+    \midrule
+    acqua & \texttt{O} & l'idrogeno è implicito \\[0.3em]
+    etanolo & \texttt{CCO} & catena C--C--O \\[0.3em]
+    benzene & \texttt{c1ccccc1} & aromatico (minuscolo) \\[0.3em]
+    acido acetico & \texttt{CC(=O)O} & ramo col doppio legame \\[0.3em]
+    stirene & \texttt{C=Cc1ccccc1} & vinile + anello \\
+    \bottomrule
+  \end{tabular}\\[0.4em]
+  \smallcite{Una stessa molecola ammette più SMILES validi; il \emph{canonical SMILES} ne
+  fissa uno (utile per de-duplicare i dataset).}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: da SMILES a molecola (RDKit)}
+\begin{lstlisting}
+from rdkit import Chem
+from rdkit.Chem import Draw
+
+mol = Chem.MolFromSmiles("C=Cc1ccccc1")   # decodifica lo SMILES nel grafo
+mol.GetNumHeavyAtoms()                     # -> 8 (atomi non-H)
+Draw.MolToImage(mol, size=(250, 200))      # disegna la struttura
+
+# Validare sempre: uno SMILES errato restituisce None
+for s in ["CCO", "c1ccccc1", "non_valido"]:
+    print(s, "->", "OK" if Chem.MolFromSmiles(s) else "NON VALIDO")
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{MolFromSmiles} costruisce l'oggetto molecola (il grafo) dalla stringa.
+    \item \alert{Controllare sempre} l'esito: \texttt{None} = stringa non valida (frequente
+          nei dataset reali).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Il grafo molecolare e la terza dimensione}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Grafo (2D)}
+      \begin{itemize}\small
+        \item \alert{nodi} = atomi, \alert{archi} = legami.
+        \item Cattura la \emph{connettività}: basta per moltissimi descrittori e fingerprint.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Conformazione (3D)}
+      \begin{itemize}\small
+        \item coordinate atomiche nello spazio.
+        \item Serve per proprietà steriche/elettrostatiche e per la \alert{simulazione}.
+        \item Problema: una molecola ha \alert{molti conformeri} (geometrie diverse) --- non
+              gratis.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \smallcite{Nel corso usiamo soprattutto 1D/2D; il 3D entra dove serve per le proprietà da simulazione.}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{Descrittori chimico-fisici}
+\section{Parte 3 — Descrittori}
+
+\begin{frame}{Descrittori chimico-fisici}
+  \begin{itemize}
+    \item Numeri che riassumono una proprietà \alert{strutturale} o \alert{fisico-chimica}
+          della molecola.
+    \item \alert{Interpretabili}: ognuno ha un significato (peso, polarità, aromaticità\dots).
+    \item RDKit ne calcola \alert{centinaia} a partire dallo SMILES.
+    \item Ottimo punto di partenza per i \alert{QSPR} (Modulo M2), specie con pochi dati.
+  \end{itemize}
+  \smallcite{Strategia: pochi descrittori interpretabili, scelti con la fisica del problema,
+  invece di centinaia ``a caso'' (che porterebbero a overfitting --- M4).}
+\end{frame}
+
+\begin{frame}{I descrittori chiave (quelli del corso)}
+  \centering\scriptsize
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Descrittore} & \textbf{Significato fisico} \\
+    \midrule
+    \texttt{MolWt} & peso molecolare \\[0.25em]
+    \texttt{MolLogP} & lipofilicità stimata (Crippen LogP) \\[0.25em]
+    \texttt{TPSA} & superficie polare topologica (polarità) \\[0.25em]
+    \texttt{NumHDonors} / \texttt{NumHAcceptors} & legami a idrogeno (donatori/accettori) \\[0.25em]
+    \texttt{NumRotatableBonds} & flessibilità conformazionale \\[0.25em]
+    \texttt{NumAromaticRings} & aromaticità \\[0.25em]
+    \texttt{FractionCSP3} & grado di saturazione (frazione C sp$^3$) \\[0.25em]
+    \texttt{MolMR} & rifrazione molare $\sim$ \alert{polarizzabilità} \\
+    \bottomrule
+  \end{tabular}\\[0.3em]
+  \smallcite{\texttt{MolMR} è una proxy della polarizzabilità elettronica: il descrittore
+  ``fisico'' che lega alla risposta dielettrica/ottica.}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: calcolare i descrittori (RDKit)}
+\begin{lstlisting}
+from rdkit.Chem import Descriptors, Crippen, rdMolDescriptors
+
+def featurize(mol):
+    return {
+        "MolWt":          Descriptors.MolWt(mol),
+        "MolLogP":        Crippen.MolLogP(mol),
+        "TPSA":           rdMolDescriptors.CalcTPSA(mol),
+        "NumHDonors":     rdMolDescriptors.CalcNumHBD(mol),
+        "MolMR":          Crippen.MolMR(mol),     # ~ polarizzabilita'
+        # ... gli altri descrittori
+    }
+featurize(Chem.MolFromSmiles("CCO"))   # -> {'MolWt': 46.07, 'MolLogP': -0.0014, ...}
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Una funzione \texttt{featurize} che, da una molecola, restituisce un \alert{dizionario}
+          di descrittori.
+    \item Applicata a tutte le molecole, costruisce la \alert{matrice $X$} (righe = molecole,
+          colonne = descrittori).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La molecola diventa un punto}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item Dopo la featurization, ogni molecola è un \alert{punto} in $\mathbb{R}^d$
+              (qui $d=9$).
+        \item Il \alert{dataset} è una matrice $X\in\mathbb{R}^{n\times d}$; il target $y$ è
+              la proprietà.
+        \item Molecole \alert{simili} $\to$ punti \emph{vicini}: la figura (PCA 2D) mostra le
+              aromatiche separate dalle alifatiche/polari.
+      \end{itemize}
+      \begin{block}{Forma dei dati}
+        $X\in\mathbb{R}^{n\times d},\quad y\in\mathbb{R}^n$
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_pca.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Esempi: il dataset del laboratorio}
+  \centering
+  \includegraphics[width=0.9\textwidth]{img/fig_gallery.png}\\[0.2em]
+  \smallcite{Solventi, piccole organiche e monomeri (stirene, MMA, vinile): ognuno diventa
+  una riga della matrice di feature.}
+\end{frame}
+
+\begin{frame}{Attenzione: i descrittori sono ridondanti}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item Molti descrittori \alert{correlano} (peso molecolare, rifrazione molare, n.\
+              atomi\dots).
+        \item Informazione ridondante $\Rightarrow$ modelli lineari instabili, coefficienti
+              poco interpretabili.
+        \item Rimedi (M4): \alert{regolarizzazione} (ridge/lasso), selezione delle feature,
+              riduzione di dimensionalità.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=0.92\textwidth]{img/fig_corr.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Distribuzioni e standardizzazione}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item I descrittori hanno \alert{scale diverse}: MolWt $\sim$10$^2$, FractionCSP3
+              $\in[0,1]$.
+        \item Molti modelli (regolarizzati, reti, metodi a distanza) richiedono feature
+              \alert{standardizzate} (media 0, varianza 1).
+        \item \alert{No data leakage}: lo scaler si adatta \emph{solo} sul training set
+              (lo vedremo in M2).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_descr_dist.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{Fingerprint e similarità}
+\section{Parte 4 — Fingerprint}
+
+\begin{frame}{Fingerprint strutturali (ECFP / Morgan)}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Codificano la \alert{presenza di sottostrutture} come \alert{vettore di bit}
+              (0/1), lungo 1024--2048.
+        \item \alert{ECFP} (Morgan): per ogni atomo si guarda l'\emph{intorno} fino a un
+              \alert{raggio} $r$ (es.\ $r=2$), e si ``timbra'' un bit.
+        \item Catturano la \emph{struttura}, non grandezze fisiche interpretabili.
+        \item Ideali per la \alert{similarità} e per i QSAR.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \foreach \i/\b in {0/0,1/0,2/1,3/0,4/0,5/1,6/0,7/0,8/0,9/1,10/0,11/0}{
+          \pgfmathparse{\b==1 ? "mataccent" : "matlight"}\edef\col{\pgfmathresult}
+          \fill[\col,draw=matgray] (\i*0.35,0) rectangle (\i*0.35+0.33,0.4);
+          \node[font=\tiny] at (\i*0.35+0.165,0.2) {\b};}
+        \node[font=\tiny,matgray] at (2.1,-0.3) {$\cdots$ 2048 bit, quasi tutti 0};
+      \end{tikzpicture}\\[0.6em]
+      \smallcite{Nel lab: in media $\sim$25 bit accesi su 2048 (vettore \emph{sparso}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Come funziona il raggio di Morgan}
+  \begin{center}
+  \begin{tikzpicture}[font=\scriptsize, node distance=1.1cm,
+    b/.style={draw=matblue,thick,rounded corners,fill=matlight,minimum width=2.3cm,minimum height=1.0cm,align=center}]
+    \node[b](r0){$r=0$\\solo l'atomo};
+    \node[b,right=of r0](r1){$r=1$\\atomo + vicini};
+    \node[b,right=of r1](r2){$r=2$\\intorno più ampio};
+    \draw[-{Stealth},thick,mataccent](r0)--(r1);
+    \draw[-{Stealth},thick,mataccent](r1)--(r2);
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}\small
+    \item Ogni ``intorno'' osservato diventa un \alert{bit acceso}.
+    \item Raggio \alert{maggiore} $\Rightarrow$ sottostrutture più grandi $\Rightarrow$
+          fingerprint più specifico.
+    \item Parametri tipici: $r=2$ (``ECFP4'') e 1024--2048 bit.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: generare un fingerprint (RDKit)}
+\begin{lstlisting}
+from rdkit.Chem import AllChem
+
+def morgan_fp(mol, radius=2, nbits=2048):
+    return AllChem.GetMorganFingerprintAsBitVect(mol, radius, nBits=nbits)
+
+fp = morgan_fp(Chem.MolFromSmiles("C=Cc1ccccc1"))   # stirene
+fp.GetNumOnBits()        # -> ~25 bit accesi su 2048 (sparso)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{GetMorganFingerprintAsBitVect}: costruisce il vettore di bit a partire
+          dalla molecola, dato il raggio.
+    \item \texttt{GetNumOnBits}: quanti bit sono accesi --- mostra la \alert{sparsità}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Similarità di Tanimoto}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item Misura quanta struttura condividono due fingerprint:
+          \[ T(A,B)=\frac{|A\cap B|}{|A\cup B|}\in[0,1] \]
+        \item $1$ = identici, $0$ = nulla in comune.
+        \item Base dello \alert{screening per similarità}: ``trova molecole simili a questa''.
+        \item Attenzione agli \emph{activity cliffs}: alta similarità $\neq$ sempre proprietà
+              simile.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=0.96\textwidth]{img/fig_tanimoto.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: Tanimoto e screening (RDKit)}
+\begin{lstlisting}
+from rdkit import DataStructs
+
+fps = [morgan_fp(m) for m in molecules]          # un fingerprint per molecola
+# similarita' dello stirene verso tutte le altre:
+sims = DataStructs.BulkTanimotoSimilarity(fps[styrene_idx], fps)
+# ordina e prendi le piu' simili -> "virtual screening"
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{BulkTanimotoSimilarity}: confronta un fingerprint con un'intera lista (veloce).
+    \item Nel lab: aromatici fra loro simili; i monomeri vinilici formano un gruppo a parte.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Descrittori vs fingerprint: quando usare cosa}
+  \centering
+  \begin{tabular}{@{}p{0.18\textwidth} p{0.36\textwidth} p{0.36\textwidth}@{}}
+    \toprule
+     & \textbf{Descrittori fisico-chimici} & \textbf{Fingerprint} \\
+    \midrule
+    cosa codificano & grandezze fisiche/chimiche & presenza di sottostrutture \\[0.3em]
+    interpretabilità & \hspace{0pt}\textcolor{mataccent}{alta} & bassa \\[0.3em]
+    dimensione & poche colonne ($\sim$10) & migliaia di bit (sparse) \\[0.3em]
+    uso tipico & \hspace{0pt}\alert{QSPR}, regressione interpretabile & \hspace{0pt}\alert{similarità}, screening, QSAR \\
+    \bottomrule
+  \end{tabular}\\[0.4em]
+  \smallcite{Spesso si combinano. Nel corso partiamo dai descrittori (M2) e useremo i
+  fingerprint dove conta la similarità.}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Materiali, dati e buone pratiche}
+\section{Parte 5 — Materiali e dati}
+
+\begin{frame}{Oltre le molecole: feature dei materiali}
+  \begin{itemize}
+    \item Per \alert{cristalli e compositi} servono featurizer dedicati, oltre allo SMILES:
+    \begin{itemize}\small
+      \item \alert{da composizione}: medie/varianze di proprietà elementari
+            (elettronegatività, raggio, valenza) --- \texttt{matminer}.
+      \item \alert{da struttura}: simmetria, coordinazione, densità --- \texttt{pymatgen}.
+    \end{itemize}
+    \item Per i \alert{polimeri}: descrittori dell'unità ripetente + variabili di processo.
+    \item Stesso principio: \alert{oggetto $\to$ vettore di numeri}; cambia solo il
+          ``featurizer''.
+  \end{itemize}
+  \smallcite{Li useremo in M8 (sistema cristallino) e nei progetti su materiali non molecolari.}
+\end{frame}
+
+\begin{frame}{I dataset del corso}
+  \centering
+  \begin{tabular}{@{}p{0.22\textwidth} p{0.40\textwidth} p{0.24\textwidth}@{}}
+    \toprule
+    \footnotesize\textbf{Dataset} & \footnotesize\textbf{Contenuto} & \footnotesize\textbf{Modulo} \\
+    \midrule
+    \footnotesize QM9 & \footnotesize $\sim$134k molecole, proprietà DFT & \footnotesize M2, M9 \\[0.3em]
+    \footnotesize FreeSolv & \footnotesize $\sim$600 mol., $\Delta G_{hyd}$ & \footnotesize M2, M6 \\[0.3em]
+    \footnotesize Lipophilicity & \footnotesize $\sim$4200 mol., $\log D$ & \footnotesize M6 \\[0.3em]
+    \footnotesize ESOL & \footnotesize solubilità acquosa & \footnotesize M2--M6 \\[0.3em]
+    \footnotesize BBBP & \footnotesize permeabilità barriera (classi) & \footnotesize M5 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: caricare un dataset reale}
+\begin{lstlisting}
+import pandas as pd
+# Da CSV (smiles, target):
+df = pd.read_csv("FreeSolv_SAMPL.csv")        # colonne: iupac, smiles, expt, calc
+
+# Oppure via MoleculeNet (deepchem):
+# import deepchem as dc
+# tasks, datasets, _ = dc.molnet.load_freesolv(featurizer="ECFP")
+\end{lstlisting}
+  \begin{itemize}\small
+    \item In pratica un dataset è una tabella \texttt{(smiles, target)}: si applica la
+          featurization vista oggi per ottenere $X$, e si usa la colonna target come $y$.
+    \item Lo faremo davvero in M2 su FreeSolv.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Buone pratiche di featurization}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Standardizzazione}
+        \small Feature su scale diverse $\to$ \texttt{StandardScaler} (media 0, varianza 1),
+        adattato \alert{solo} sul training.
+      \end{block}
+      \begin{block}{Niente data leakage}
+        \small Ogni trasformazione \emph{appresa} (scaling, selezione) va dentro una
+        \texttt{Pipeline} e adattata sul solo training.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Pulizia}
+        \small Gestire SMILES non validi (\texttt{None}), feature \alert{costanti}
+        (varianza nulla) e altamente ridondanti.
+      \end{block}
+      \begin{block}{Scelta}
+        \small Descrittori vs fingerprint a seconda del problema (interpretabilità vs
+        similarità).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il laboratorio di oggi}
+  \begin{block}{\texttt{lab\_M1\_descrittori.ipynb}}
+    Da SMILES a feature, passo per passo.
+  \end{block}
+  \begin{enumerate}\small
+    \item Parsing e disegno di molecole da SMILES (validazione).
+    \item Dataset di 26 molecole (solventi, monomeri); galleria.
+    \item Descrittori fisico-chimici $\to$ matrice $X$; distribuzioni e correlazione.
+    \item Fingerprint Morgan: sparsità e \alert{similarità di Tanimoto}.
+    \item Standardizzazione e nota sul \alert{data leakage}.
+    \item Anteprima di M2: $X\to y$ con una regressione baseline.
+  \end{enumerate}
+  \smallcite{Esercizi: nuovo descrittore, raggio del fingerprint, scaling corretto train/test.}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{In sintesi e testo di riferimento}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \textbf{Da ricordare}
+      \begin{itemize}\small
+        \item Featurization = \alert{molecola $\to$ vettore}; è dove entra la chimica.
+        \item Descrittori \alert{fisico-chimici} (interpretabili, pochi) vs \alert{fingerprint}
+              (struttura, sparsi, similarità).
+        \item La molecola diventa un \alert{punto}; il dataset una matrice $X$.
+        \item Attenzione a \alert{ridondanza}, \alert{scaling}, \alert{data leakage}.
+      \end{itemize}
+      \smallcite{Prossimo modulo (M2): regressione lineare e Normal Equation su una
+      proprietà reale, partendo da questa matrice $X$.}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Testo consigliato}
+        \footnotesize A.~Géron, \emph{Hands-On Machine Learning}, O'Reilly ---
+        Cap.~2 (preparazione dei dati e \emph{feature engineering}).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}}
+
+\end{document}

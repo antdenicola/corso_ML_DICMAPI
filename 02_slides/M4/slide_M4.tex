@@ -1,0 +1,598 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  MaterIA Molecolare — Modulo M4: Validazione, overfitting e regolarizzazione
+%  Stile di casa: parti con separatori, teoria + codice, laboratorio FreeSolv
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: solo il numero di pagina, piccolo e discreto
+\setbeamertemplate{footline}{%
+  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
+  \vspace*{0.3cm}}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{MaterIA Molecolare}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M4 --- Validazione, overfitting e regolarizzazione}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 5 \;\textbar\; Quanto fidarsi di un modello, e come tenerlo onesto quando le feature sono correlate}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] \textbf{Oltre un solo split}: cross-validation \hfill\smallcite{l'idea}
+        \item[\textbf{2.}] \textbf{Overfitting in numeri}: learning curve
+        \item[\textbf{3.}] \textbf{Regolarizzazione}: Ridge e Lasso
+        \item[\textbf{4.}] \textbf{Il laboratorio}: FreeSolv, di nuovo \hfill\smallcite{caso reale}
+        \item[\textbf{5.}] \textbf{Sintesi} e prossimi passi
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Il filo di M2/M3 $\to$ M4}
+        \footnotesize In M2 abbiamo valutato con un \emph{singolo} split train/test. Oggi
+        chiediamo: quanto è affidabile quella stima? E cosa fare quando i descrittori sono
+        \emph{correlati} (M1) e il modello rischia di ``imparare il rumore''?
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Oltre un solo train/test: la cross-validation}
+\section{Parte 1 — Cross-validation}
+
+\begin{frame}{Un solo split è affidabile?}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item In M2/M3 abbiamo sempre usato \alert{un solo} split train/test
+              (\texttt{random\_state=42}).
+        \item Ma un singolo split è, in un certo senso, \alert{una scelta arbitraria}: con
+              un'altra suddivisione casuale dei dati, la metrica sul test cambia.
+        \item Su FreeSolv, ripetendo lo split con 20 seed diversi: $R^2$ varia da
+              \alert{0.74 a 0.91}.
+        \item Domanda naturale: qual è la stima \emph{giusta}? E quanto ci si può fidare?
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_single_splits.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{L'idea: la $k$-fold cross-validation}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item Si divide il dataset in $k$ parti (\emph{fold}) di uguale dimensione.
+        \item Si ripete $k$ volte: si addestra su $k-1$ fold, si valuta sul fold rimanente.
+        \item Ogni molecola finisce \alert{esattamente una volta} nel ruolo di validazione.
+        \item Si ottengono $k$ stime della metrica: \alert{media} e \alert{deviazione
+              standard} --- non un solo numero, ma una stima \emph{con la sua incertezza}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize, yscale=0.62, xscale=0.62]
+        \foreach \row/\val in {0/1,1/2,2/3,3/4,4/5}{
+          \foreach \col in {0,1,2,3,4}{
+            \pgfmathsetmacro{\iscol}{ifthenelse(\col==\row,1,0)}
+            \ifnum\iscol=1
+              \fill[matwarm] (\col,-\row) rectangle ++(0.9,0.9);
+            \else
+              \fill[matblue!55] (\col,-\row) rectangle ++(0.9,0.9);
+            \fi
+          }
+          \node[left] at (-0.15,-\row+0.45) {round \val};
+        }
+        \node[matgray] at (2.2,1.0) {\scriptsize fold 1 \;\, fold 2 \;\, fold 3 \;\, fold 4 \;\, fold 5};
+      \end{tikzpicture}\\[0.3em]
+      {\scriptsize\color{matblue}$\blacksquare$~training \quad \color{matwarm}$\blacksquare$~validazione}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La cross-validation in numeri, su FreeSolv}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item 5-fold cross-validation sul modello lineare di M2 (9 descrittori).
+        \item $R^2$ per fold: da \alert{0.79 a 0.88}.
+        \item Stima finale: $R^2 = 0.82 \pm 0.03$ --- \alert{media} e \alert{incertezza}
+              insieme.
+        \item Coerente con la dispersione vista nella slide dei 20 split casuali.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_kfold_scores.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: cross-validation con scikit-learn}
+\begin{lstlisting}
+from sklearn.model_selection import KFold, cross_val_score
+
+kf = KFold(n_splits=5, shuffle=True, random_state=42)
+scores = cross_val_score(LinearRegression(), X_scaled, y, cv=kf, scoring="r2")
+# scores -> [0.80, 0.79, 0.82, 0.83, 0.88]
+print(f"R^2 = {scores.mean():.2f} +/- {scores.std():.2f}")
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{KFold(shuffle=True)}: mescola i dati prima di dividerli in 5 parti.
+    \item \texttt{cross\_val\_score}: automatizza l'intero ciclo addestra/valuta $\times\,k$.
+    \item \alert{Una riga di codice} sostituisce un singolo \texttt{train\_test\_split} con
+          una stima molto più robusta.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{Overfitting in numeri: le learning curve}
+\section{Parte 2 — Learning curve}
+
+\begin{frame}{Richiamo da M0: overfitting e underfitting}
+  \begin{itemize}
+    \item In M0: \alert{underfitting} (modello troppo semplice) e \alert{overfitting}
+          (modello troppo complesso, ``impara il rumore'') --- visti \emph{qualitativamente}.
+    \item Oggi: uno strumento per \alert{vederli nei numeri}, su un modello e un dataset
+          reali --- la \alert{learning curve}.
+    \item Idea: tracciare l'errore di training e di validazione al \alert{crescere della
+          quantità di dati} usati per addestrare.
+  \end{itemize}
+  \begin{block}{Domanda che la learning curve aiuta a rispondere}
+    Il mio modello ha bisogno di \emph{più dati}, o il problema è la sua
+    \emph{complessità}?
+  \end{block}
+\end{frame}
+
+\begin{frame}{Come si legge una learning curve}
+  \begin{itemize}
+    \item Asse orizzontale: \alert{quantità di dati} di training usati.
+    \item Due curve: errore sul \alert{training} (di solito cresce leggermente) ed errore
+          sulla \alert{validazione} (di solito cala).
+    \item \alert{Gap grande} fra le due curve, che non si chiude: overfitting --- il modello
+          si adatta al training più di quanto generalizzi.
+    \item Le due curve che convergono a un errore \alert{alto}: underfitting --- nemmeno con
+          più dati il modello migliora, serve un modello più espressivo.
+    \item Le due curve che convergono a un errore \alert{basso}: il modello è adeguato ---
+          serve solo controllare che non ci si fermi troppo presto.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Learning curve sul caso reale: OLS su FreeSolv}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Con \alert{pochi dati} (30--60 molecole), il training si adatta quasi
+              perfettamente (RMSE basso) ma la validazione è molto peggiore: gap ampio,
+              overfitting lieve dovuto ai pochi esempi.
+        \item Al crescere dei dati, il gap si \alert{restringe}: intorno a 200--300
+              molecole le due curve quasi coincidono.
+        \item Con 9 descrittori e $\sim$300 molecole, il modello lineare è vicino al suo
+              \alert{limite fisiologico} (RMSE $\approx1.5$ kcal/mol): più dati non
+              aiuterebbero molto di più.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_learning_curve.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il compromesso bias--varianza, rivisitato}
+  \begin{itemize}
+    \item \alert{Bias} alto (underfitting): il modello è troppo rigido per la relazione
+          vera, anche con infiniti dati l'errore non scende --- curve piatte e alte.
+    \item \alert{Varianza} alta (overfitting): il modello si adatta troppo ai dettagli del
+          training, l'errore di validazione è molto sensibile a quali dati capitano ---
+          gap ampio fra le curve.
+    \item Nella learning curve di FreeSolv: gap iniziale $=$ varianza (pochi dati, modello
+          con 9 parametri più intercetta); convergenza a RMSE $\approx1.5$ $=$ un po' di
+          bias residuo (relazione non perfettamente lineare).
+    \item \alert{Aggiungere dati} riduce la varianza; \alert{regolarizzare} (Parte 3) riduce
+          la varianza a parità di dati, al costo di un po' di bias.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: tracciare una learning curve}
+\begin{lstlisting}
+from sklearn.model_selection import learning_curve
+
+train_sizes, train_scores, val_scores = learning_curve(
+    LinearRegression(), X_scaled, y, cv=kf,
+    train_sizes=np.linspace(0.1, 1.0, 10),
+    scoring="neg_root_mean_squared_error")
+
+train_rmse = -train_scores.mean(axis=1)
+val_rmse   = -val_scores.mean(axis=1)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{train\_sizes}: le frazioni (10\%, 20\%, \dots, 100\%) del training set da
+          usare a ogni punto della curva.
+    \item Per ogni dimensione, \texttt{learning\_curve} rifà la cross-validation --- da qui
+          il collegamento diretto con la Parte 1.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{La regolarizzazione: Ridge e Lasso}
+\section{Parte 3 — Regolarizzazione}
+
+\begin{frame}{Perché regolarizzare}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item In M1: molti descrittori sono \alert{correlati} fra loro (es.\ MolWt e MolMR,
+              $r=0.89$; TPSA e NumHAcceptors, $r=0.86$).
+        \item In M2/M3: la collinearità rende la Normal Equation \alert{instabile} ---
+              coefficienti grandi e opposti che quasi si cancellano.
+        \item Idea della \alert{regolarizzazione}: aggiungere alla funzione di costo una
+              \alert{penalità} sulla dimensione dei coefficienti --- il modello è
+              ``scoraggiato'' dall'usare pesi enormi per spiegare il rumore.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Costo regolarizzato}
+        \footnotesize
+        \[ J_\lambda(\boldsymbol\theta)=\underbrace{\mathrm{MSE}(\boldsymbol\theta)}_{\text{adattarsi ai dati}}
+           \;+\;\underbrace{\lambda\cdot\Omega(\boldsymbol\theta)}_{\text{penalità}} \]
+        $\lambda$ (o $\alpha$) controlla \emph{quanto} pesa la penalità.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ridge (penalità $L_2$)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \[ J_\alpha(\boldsymbol\theta)=\mathrm{MSE}+\alpha\sum_{j=1}^d\theta_j^2 \]
+      \begin{itemize}\small
+        \item Penalizza la somma dei \alert{quadrati} dei coefficienti (non l'intercetta).
+        \item Ha ancora una \alert{forma chiusa}, molto simile alla Normal Equation.
+        \item I coefficienti si \alert{restringono verso 0} tutti insieme, senza mai
+              annullarsi esattamente.
+        \item Feature correlate: Ridge tende a \alert{dividere il peso} fra loro invece di
+              lasciarne uno enorme.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_ridge_path.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lasso (penalità $L_1$)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \[ J_\alpha(\boldsymbol\theta)=\mathrm{MSE}+\alpha\sum_{j=1}^d|\theta_j| \]
+      \begin{itemize}\small
+        \item Penalizza il \alert{valore assoluto} dei coefficienti.
+        \item Niente più forma chiusa: si risolve numericamente (discesa del gradiente
+              ``sub-differenziale'', M3).
+        \item Proprietà distintiva: alcuni coefficienti diventano \alert{esattamente 0} ---
+              \emph{selezione automatica} delle feature.
+        \item Su FreeSolv: con $\alpha$ crescente, \texttt{NumHAcceptors} è il primo ad
+              annullarsi (è ridondante con TPSA, $r=0.86$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_lasso_path.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ridge vs Lasso: quale scegliere}
+  \centering
+  \begin{tabular}{@{}p{0.24\textwidth} p{0.34\textwidth} p{0.34\textwidth}@{}}
+    \toprule
+     & \textbf{Ridge ($L_2$)} & \textbf{Lasso ($L_1$)} \\
+    \midrule
+    coefficienti & si riducono, mai a 0 & alcuni esattamente 0 \\[0.3em]
+    feature correlate & peso diviso fra loro & ne tiene una, azzera le altre \\[0.3em]
+    soluzione & forma chiusa & numerica (iterativa) \\[0.3em]
+    uso tipico & tante feature utili, correlate & vuoi anche \emph{selezionare} le feature \\
+    \bottomrule
+  \end{tabular}\\[0.5em]
+  \begin{center}\color{matblue}\itshape
+    Esiste anche l'\textbf{Elastic Net}: combina le due penalità, un compromesso fra i due
+    comportamenti.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Scegliere $\alpha$: di nuovo la cross-validation}
+  \begin{columns}[T]
+    \begin{column}{0.4\textwidth}
+      \begin{itemize}\small
+        \item $\alpha$ è un \alert{iperparametro}: non si stima addestrando, si
+              \alert{sceglie} confrontando modelli.
+        \item Si prova una griglia di valori di $\alpha$ e si valuta ciascuno in
+              cross-validation (Parte 1) --- \emph{mai} sul test set finale.
+        \item \alert{Regola a un errore standard}: fra i modelli quasi equivalenti, si
+              preferisce il più \emph{semplice} ($\alpha$ più grande) --- più parsimonia, a
+              parità di prestazioni.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_ridge_cv_alpha.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: Ridge, Lasso e la scelta di $\alpha$}
+\begin{lstlisting}
+from sklearn.linear_model import Ridge, Lasso, RidgeCV, LassoCV
+
+ridge = Ridge(alpha=3.2).fit(X_train_s, y_train)      # alpha scelto per CV
+lasso = Lasso(alpha=0.11).fit(X_train_s, y_train)      # regola 1-SE
+
+# selezione automatica di alpha via cross-validation:
+ridge_cv = RidgeCV(alphas=np.logspace(-2, 3, 25), cv=5).fit(X_train_s, y_train)
+lasso_cv = LassoCV(cv=5, max_iter=20000).fit(X_train_s, y_train)
+print(ridge_cv.alpha_, lasso_cv.alpha_)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{RidgeCV}/\texttt{LassoCV}: automatizzano la ricerca di $\alpha$ in
+          cross-validation, senza scrivere il ciclo a mano.
+    \item Stessa API di \texttt{LinearRegression}: \texttt{fit}, \texttt{predict},
+          \texttt{coef\_}.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{Il laboratorio: FreeSolv, di nuovo}
+\section{Parte 4 — Laboratorio}
+
+\begin{frame}{Cosa rifacciamo, e perché}
+  \begin{itemize}
+    \item Stesso QSPR di M2/M3: 9 descrittori RDKit $\to$ $\Delta G_{hyd}$ su FreeSolv.
+    \item Oggi aggiungiamo due cose: \alert{cross-validation} al posto di un solo split, e
+          \alert{Ridge/Lasso} al posto della sola regressione OLS.
+    \item Obiettivo: vedere se la regolarizzazione \alert{migliora} la stima, e cosa
+          succede ai coefficienti dei descrittori correlati.
+  \end{itemize}
+  \begin{block}{Aspettativa onesta}
+    Con solo 9 descrittori scelti a mano (non migliaia), il guadagno di Ridge/Lasso sull'OLS
+    sarà \emph{piccolo} --- il beneficio più grande si vede con \alert{molte} feature
+    (fingerprint, M1) o dataset piccoli.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Risultato: OLS vs Ridge vs Lasso sul test set}
+  \centering
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$} \\
+    \midrule
+    OLS   & 1.42 & 1.14 & 0.813 \\[0.3em]
+    Ridge ($\alpha=3.2$)  & \alert{1.41} & 1.12 & \alert{0.816} \\[0.3em]
+    Lasso ($\alpha=0.11$) & 1.44 & \alert{1.09} & 0.808 \\
+    \bottomrule
+  \end{tabular}\\[0.6em]
+  \begin{itemize}\small
+    \item Differenze \alert{piccole} sul test set: coerente con l'aspettativa (poche feature,
+          non migliaia).
+    \item Ridge migliora leggermente RMSE/$R^2$; Lasso migliora leggermente la MAE e, in
+          cambio, \alert{semplifica} il modello (slide successiva).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Quali descrittori sopravvivono a Lasso}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Lasso azzera \texttt{NumHAcceptors}: è il descrittore più \alert{ridondante}
+              rispetto a TPSA ($r=0.86$, visto in M1).
+        \item Gli altri 8 coefficienti restano non nulli, con segno e ordine di grandezza
+              coerenti con OLS e Ridge.
+        \item Ridge, invece, \alert{riduce} tutti i coefficienti ma non ne azzera nessuno ---
+              ``divide'' il peso fra i descrittori correlati.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_coef_comparison.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il collegamento con M1: la correlazione spiega la scelta}
+  \begin{itemize}
+    \item Nella heatmap di correlazione di M1, \texttt{TPSA} e \texttt{NumHAcceptors}
+          risultavano fra i descrittori più correlati ($r=0.86$): due modi diversi di
+          misurare quasi la stessa cosa (polarità/capacità di legami a idrogeno).
+    \item Lasso, messo di fronte a due feature quasi ridondanti, ne \alert{tiene una sola}
+          --- qui sceglie TPSA e scarta NumHAcceptors.
+    \item Non è un caso isolato: è \emph{esattamente} il comportamento atteso da un
+          modello con penalità $L_1$ in presenza di collinearità, anticipato fin da M1.
+  \end{itemize}
+  \begin{center}\color{matblue}\itshape
+    La regolarizzazione non è solo teoria: qui ha risolto in pratica un problema segnalato
+    tre moduli fa.
+  \end{center}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Sintesi}
+\section{Parte 5 — Sintesi}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M4\_validazione\_regolarizzazione.ipynb}}
+    Tre parti, sullo stesso dataset FreeSolv di M2/M3.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{A --- oltre un solo split}
+      \begin{enumerate}\small
+        \item 20 split casuali: dispersione di $R^2$
+        \item 5-fold cross-validation
+        \item learning curve
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{B --- regolarizzazione}
+      \begin{enumerate}\small
+        \item regularization path (Ridge, Lasso)
+        \item scelta di $\alpha$ con \texttt{RidgeCV}/\texttt{LassoCV}
+        \item confronto finale OLS/Ridge/Lasso
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \smallcite{Esercizi: Elastic Net, regolarizzazione con i fingerprint di M1, cross-validation annidata.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item Un solo split train/test dà una stima \alert{rumorosa}; la
+          \alert{cross-validation} dà media e incertezza.
+    \item Le \alert{learning curve} rendono overfitting/underfitting \alert{quantitativi}:
+          gap fra training e validazione, e dove si stabilizza l'errore.
+    \item La \alert{regolarizzazione} (Ridge, Lasso) aggiunge una penalità sui coefficienti:
+          Ridge li restringe, Lasso li può azzerare (selezione delle feature).
+    \item $\alpha$ è un \alert{iperparametro}: si sceglie con la cross-validation, non sul
+          test set.
+    \item Su FreeSolv, Lasso ha azzerato il descrittore più ridondante (\texttt{NumHAcceptors})
+          --- la teoria di oggi ha risolto un problema aperto fin da M1.
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~2 (\emph{Fine-Tune Your Model}): cross-validation, \texttt{GridSearchCV}.
+        \item Cap.~4 (\emph{Training Models}): Ridge, Lasso, Elastic Net, learning curve.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M5 --- classificazione lineare, Perceptron e LTU \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}

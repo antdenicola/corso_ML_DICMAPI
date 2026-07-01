@@ -1,0 +1,733 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  MaterIA Molecolare — Modulo M2: Regressione lineare e Normal Equation
+%  Versione estesa con separatori di parte (stile M0/M1)
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: solo il numero di pagina, piccolo e discreto
+\setbeamertemplate{footline}{%
+  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
+  \vspace*{0.3cm}}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{MaterIA Molecolare}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M2 --- Regressione lineare e Normal Equation}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 3 \;\textbar\; Capire l'algoritmo ``a mano'', poi con scikit-learn --- e applicarlo ai materiali}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] \textbf{Che cos'è la regressione lineare} \hfill\smallcite{teoria}
+        \item[\textbf{2.}] \textbf{Implementazione}: a mano e con i pacchetti \hfill\smallcite{codice}
+        \item[\textbf{3.}] \textbf{Valutare le performance} \hfill\smallcite{RMSE, MAE, $R^2$}
+        \item[\textbf{4.}] \textbf{Il laboratorio}: QSPR su FreeSolv \hfill\smallcite{caso reale}
+        \item[\textbf{5.}] \textbf{Sintesi} e prossimi passi
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Metodo (come il libro, Cap.~4)}
+        \footnotesize Prima un \emph{caso fatto a mano} per capire \emph{esattamente} cosa fa
+        l'algoritmo; poi gli stessi dati con i \emph{pacchetti standard} (scikit-learn);
+        infine il caso reale dei materiali.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Che cos'è la regressione lineare}
+\section{Parte 1 — Teoria}
+
+\begin{frame}{Che cos'è la regressione lineare?}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \begin{itemize}
+        \item Problema \alert{supervisionato}: da esempi $(\mathbf{x}_i, y_i)$ vogliamo una
+              funzione che predica $y$ \emph{continuo}.
+        \item \alert{Ipotesi lineare}: $y$ è (circa) una combinazione lineare delle feature
+              più una costante.
+        \item ``Addestrare'' = scegliere i \alert{parametri} $\boldsymbol\theta$ che fanno
+              passare la retta/iperpiano il più vicino possibile ai dati.
+        \item È il \emph{mattone} di tutto il ML supervisionato.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.95]
+        \draw[->](0,0)--(4,0) node[right,font=\scriptsize]{$x$};
+        \draw[->](0,0)--(0,3) node[above,font=\scriptsize]{$y$};
+        \foreach \x/\y in {0.6/0.8,1.2/1.1,1.8/1.7,2.4/1.9,3.0/2.5,3.4/2.4}{\fill[matblue](\x,\y) circle(2pt);}
+        \draw[mataccent,thick] (0.3,0.55) -- (3.7,2.75);
+        \node[mataccent,font=\scriptsize] at (2.9,1.35){$\hat y=\theta_0+\theta_1 x$};
+      \end{tikzpicture}\\[0.2em]
+      \smallcite{La retta che ``passa in mezzo'' ai punti.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il modello: forma scalare e vettoriale}
+  \begin{block}{Una feature}
+    \[ \hat y = \theta_0 + \theta_1 x \qquad(\theta_0=\text{intercetta},\;\theta_1=\text{pendenza}) \]
+  \end{block}
+  \begin{block}{$d$ feature (forma generale)}
+    \[ \hat y = \theta_0 + \theta_1 x_1 + \dots + \theta_d x_d \;=\; \boldsymbol\theta^\top \mathbf{x}_b \]
+    con $\mathbf{x}_b=(1,x_1,\dots,x_d)$: la prima componente $x_0=1$ ``assorbe'' l'intercetta.
+  \end{block}
+  \begin{itemize}\small
+    \item Per tutto il dataset, in forma matriciale: $\hat{\mathbf{y}} = X_b\,\boldsymbol\theta$,
+          $X_b\in\mathbb{R}^{n\times(d+1)}$.
+    \item \alert{Stessa equazione} da una variabile a centinaia di descrittori.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Interpretazione geometrica}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Il modello è una \alert{retta} (1 feature) o un \alert{iperpiano} ($d$ feature).
+        \item I minimi quadrati = \alert{proiezione ortogonale} di $\mathbf{y}$ sullo spazio
+              generato dalle colonne di $X_b$.
+        \item Il vettore dei \alert{residui} $\mathbf{r}=\mathbf{y}-\hat{\mathbf{y}}$ è
+              \alert{perpendicolare} a quello spazio: è la condizione di ottimo.
+        \item Intuizione: $\hat{\mathbf{y}}$ è il punto dello spazio del modello \emph{più
+              vicino} a $\mathbf{y}$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.0,font=\scriptsize]
+        \fill[matlight] (-0.2,-0.2) -- (3.2,-0.2) -- (4.0,1.0) -- (0.6,1.0) -- cycle;
+        \node[matgray] at (3.3,0.0) {spazio di $X_b$};
+        \draw[-{Stealth},thick,matblue] (0.5,0.2) -- (2.2,2.6) node[above right]{$\mathbf{y}$};
+        \draw[-{Stealth},thick,mataccent] (0.5,0.2) -- (2.4,0.65) node[below right]{$\hat{\mathbf{y}}$};
+        \draw[-{Stealth},thick,matwarm] (2.4,0.65) -- (2.2,2.6) node[midway,right]{$\mathbf{r}$};
+        \draw (2.25,0.62) rectangle (2.45,0.82);
+      \end{tikzpicture}\\[0.2em]
+      \smallcite{Il residuo $\mathbf{r}$ è $\perp$ allo spazio del modello.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{L'esempio guida: una feature, pochi dati}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\small
+        \item Otto \alert{alcoli lineari}: $x$ = numero di atomi di carbonio,
+              $y$ = punto di ebollizione (°C). Dati reali.
+        \item Una sola feature, 8 punti: ideale per vedere \emph{tutto} a occhio.
+        \item Lo useremo per costruire il modello passo per passo, prima a mano poi con
+              scikit-learn.
+      \end{itemize}
+      \smallcite{metanolo (1 C) $\to$ 1-ottanolo (8 C).}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_toy_fit.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La funzione di costo: che cosa minimizziamo}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}
+        \item \alert{Residuo} di un punto: $r_i = y_i - \hat y_i$.
+        \item Misura globale dell'errore: \alert{errore quadratico medio} (MSE)
+          \[ J(\boldsymbol\theta)=\frac{1}{n}\sum_{i=1}^{n}\big(y_i-\boldsymbol\theta^\top\mathbf{x}_{b,i}\big)^2 \]
+        \item \alert{Al quadrato}: penalizza gli errori grandi, è liscia e ha un \emph{solo}
+              minimo (funzione convessa).
+        \item Addestrare = trovare $\boldsymbol\theta$ che minimizza $J$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_toy_cost.png}\\
+      \smallcite{$J$ vs la pendenza: una parabola, un minimo.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La superficie di costo}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item Con due parametri $(\theta_0,\theta_1)$, $J$ è una \alert{superficie} (un
+              paraboloide convesso).
+        \item Le linee di livello sono \alert{ellissi}; al centro, il \alert{minimo globale}.
+        \item \alert{M2}: ci ``saltiamo'' al minimo con la formula chiusa (Normal Equation).
+        \item \alert{M3}: ci ``scendiamo'' passo per passo (discesa del gradiente).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_cost_surface.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Risolvere: la Normal Equation}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Caso a una feature} (annullando le derivate di $J$):
+      \[ \theta_1=\frac{\sum(x_i-\bar x)(y_i-\bar y)}{\sum(x_i-\bar x)^2},\;\;
+         \theta_0=\bar y-\theta_1\bar x \]
+      \vspace{0.1em}\\
+      \textbf{Caso generale} ($d$ feature):
+      \begin{block}{Normal Equation}
+        \[ \boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf{y} \]
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item \alert{Soluzione in forma chiusa}: si risolve un sistema lineare, senza iterare.
+        \item Vale per qualunque $d$.
+        \item Nella prossima slide: \emph{da dove viene} la formula.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Derivazione esplicita della Normal Equation}
+  Scriviamo l'MSE in forma matriciale e annulliamo il gradiente:
+  \begin{align*}
+    J(\boldsymbol\theta) &= \tfrac{1}{n}\,\lVert X_b\boldsymbol\theta-\mathbf{y}\rVert^2
+      = \tfrac{1}{n}\,(X_b\boldsymbol\theta-\mathbf{y})^\top(X_b\boldsymbol\theta-\mathbf{y})\\[0.2em]
+    \nabla_{\boldsymbol\theta} J &= \tfrac{2}{n}\,X_b^\top(X_b\boldsymbol\theta-\mathbf{y})
+      \;\;\stackrel{!}{=}\;0\\[0.2em]
+    &\Rightarrow\quad X_b^\top X_b\,\boldsymbol\theta = X_b^\top\mathbf{y}
+      \quad\Rightarrow\quad \boxed{\;\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf{y}\;}
+  \end{align*}
+  \begin{itemize}\small
+    \item Poiché $J$ è \alert{convessa}, il punto a gradiente nullo è il \alert{minimo globale}.
+    \item La condizione $X_b^\top(X_b\boldsymbol\theta-\mathbf{y})=0$ è la
+          \alert{perpendicolarità} dei residui (slide geometrica).
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{Implementazione: a mano e con i pacchetti}
+\section{Parte 2 — Implementazione}
+
+\begin{frame}[fragile]{In codice (1): la Normal Equation ``a mano'' in NumPy}
+\begin{lstlisting}
+import numpy as np
+from sklearn.preprocessing import add_dummy_feature
+
+X = np.array([[1],[2],[3],[4],[5],[6],[7],[8]], dtype=float)  # 1 feature
+y = np.array([64.7,78.4,97.0,117.7,138.0,157.0,176.0,195.0])  # target
+
+X_b   = add_dummy_feature(X)                       # aggiunge la colonna x0 = 1
+theta = np.linalg.inv(X_b.T @ X_b) @ X_b.T @ y     # Normal Equation
+# theta -> [42.24, 19.05]   ==>   y_hat = 42.24 + 19.05 * x
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{add\_dummy\_feature} $\to$ trasforma $[x]$ in $[1,x]$ (intercetta).
+    \item \texttt{.T} traspone, \texttt{@} prodotto matriciale, \texttt{np.linalg.inv} inverte.
+    \item \texttt{theta} contiene \alert{intercetta e pendenza}: solo algebra lineare.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice (2): vie numeriche più robuste}
+\begin{lstlisting}
+# inv(X^T X) e' fragile se le colonne sono quasi collineari.
+# Le librerie usano la SVD: minimi quadrati o pseudo-inversa.
+theta_lstsq, *_ = np.linalg.lstsq(X_b, y, rcond=None)  # minimi quadrati (SVD)
+theta_pinv      = np.linalg.pinv(X_b) @ y              # pseudo-inversa
+# inv, lstsq, pinv -> stesso risultato [42.24, 19.05]
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{np.linalg.lstsq} risolve i minimi quadrati senza invertire esplicitamente.
+    \item \texttt{np.linalg.pinv} è la \alert{pseudo-inversa di Moore--Penrose}: esiste sempre.
+    \item È ciò che fa internamente \texttt{scikit-learn}: più stabile di \texttt{inv}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice (3): lo stesso con scikit-learn}
+\begin{lstlisting}
+from sklearn.linear_model import LinearRegression
+
+lin = LinearRegression()      # 1) crea il modello
+lin.fit(X, y)                 # 2) addestra: trova i parametri ottimi
+lin.intercept_                # -> 42.24   (theta_0)
+lin.coef_                     # -> [19.05] (theta_1)
+lin.predict([[9]])            # -> [213.7] : ebollizione stimata di 1-nonanolo
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{fit(X, y)} esegue l'addestramento (la stessa minimizzazione dell'MSE).
+    \item \texttt{intercept\_} e \texttt{coef\_} = \alert{parametri appresi} (= \texttt{theta}).
+    \item \texttt{predict} applica il modello a nuovi dati.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{A mano vs pacchetti: che cosa abbiamo imparato}
+  \centering
+  \begin{tabular}{@{}p{0.26\textwidth} p{0.34\textwidth} p{0.30\textwidth}@{}}
+    \toprule
+    \textbf{Metodo} & \textbf{Cosa fa} & \textbf{Quando} \\
+    \midrule
+    \texttt{inv(...)} & formula ``da manuale'' & per \emph{capire} \\[0.3em]
+    \texttt{lstsq} / \texttt{pinv} & minimi quadrati via SVD & robusto, generale \\[0.3em]
+    \texttt{LinearRegression} & API pronta, testata & in \emph{pratica} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.5em}
+  \begin{center}\color{matblue}\itshape
+    Tutti danno lo \textbf{stesso} $\boldsymbol\theta$: i pacchetti \emph{automatizzano},
+    non ``nascondono'', la matematica.
+  \end{center}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{Valutare le performance}
+\section{Parte 3 — Valutazione}
+
+\begin{frame}{Perché valutare su dati nuovi}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \begin{itemize}
+        \item Un modello può \alert{memorizzare} il training e sembrare perfetto, ma fallire
+              su dati nuovi (overfitting, M0).
+        \item Per una stima \alert{onesta} si divide il dataset:
+        \begin{itemize}\footnotesize
+          \item \alert{training} --- per addestrare;
+          \item \alert{validation} --- per scegliere modello/iperparametri;
+          \item \alert{test} --- per la valutazione finale, intoccato.
+        \end{itemize}
+        \item Ciò che conta è la \alert{generalizzazione}, non l'errore sul training.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \fill[matblue!70](0,0) rectangle (3.4,0.5); \node[white] at (1.0,0.25){train};
+        \fill[mataccent!80](2.0,0) rectangle (3.4,0.5);
+        \fill[matwarm!80](2.7,0) rectangle (3.4,0.5);
+        \node[white,font=\tiny] at (2.35,0.25){val}; \node[white,font=\tiny] at (3.05,0.25){test};
+        \draw (0,0) rectangle (3.4,0.5);
+      \end{tikzpicture}\\[0.4em]
+      \smallcite{Cross-validation e iperparametri: Modulo M4.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Valutare le performance: i criteri}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \begin{itemize}\small
+        \item \alert{RMSE} (\emph{Root Mean Square Error}) --- errore tipico, nelle unità di $y$:
+          \[ \mathrm{RMSE}=\sqrt{\tfrac{1}{n}\textstyle\sum_i (y_i-\hat y_i)^2} \]
+        \item \alert{MAE} (\emph{Mean Absolute Error}) --- più robusto agli outlier:
+          \[ \mathrm{MAE}=\tfrac{1}{n}\textstyle\sum_i |y_i-\hat y_i| \]
+        \item \alert{$R^2$} --- frazione di varianza spiegata ($1$ = perfetto, $0$ = come la media):
+          \[ R^2=1-\frac{\sum_i (y_i-\hat y_i)^2}{\sum_i (y_i-\bar y)^2} \]
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Quando usarli}
+        \footnotesize RMSE e MAE hanno le \emph{unità} di $y$ (``di quanto sbaglio''); se
+        RMSE $\gg$ MAE ci sono \alert{outlier}. $R^2$ è adimensionale: confronta modelli.
+      \end{block}
+      \smallcite{Géron, Cap.~2 (\emph{Select a Performance Measure}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{RMSE vs MAE: un esempio numerico}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      Quattro predizioni con errori $|y_i-\hat y_i|$:
+      \centering
+      \begin{tabular}{@{}cc@{}}
+        \toprule
+        caso & errore \\ \midrule
+        1 & 1 \\ 2 & 1 \\ 3 & 1 \\ 4 & \alert{5} (outlier) \\ \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \[ \mathrm{MAE}=\frac{1+1+1+5}{4}=2.0 \]
+      \[ \mathrm{RMSE}=\sqrt{\frac{1+1+1+25}{4}}=\sqrt{7}\approx 2.65 \]
+      \vspace{0.3em}
+      \begin{block}{Lettura}
+        \footnotesize L'\alert{outlier} pesa molto di più sull'RMSE (errore al quadrato) che
+        sulla MAE. Confrontarli è una \emph{diagnosi}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{In codice (4): le metriche e il risultato}
+\begin{lstlisting}
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+y_hat = lin.predict(X)
+np.sqrt(mean_squared_error(y, y_hat))   # RMSE -> 1.67 (deg C)
+mean_absolute_error(y, y_hat)           # MAE  -> 1.40 (deg C)
+r2_score(y, y_hat)                      # R^2  -> 0.999
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Sull'esempio degli alcoli: \alert{$R^2=0.999$}, RMSE $1.7^\circ$C --- quasi perfetto,
+          perché la relazione \emph{è} lineare.
+    \item Le stesse tre funzioni le riuseremo \emph{identiche} su FreeSolv.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Leggere i residui}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item Oltre alle metriche, si guarda la \alert{distribuzione dei residui}
+              $\hat y_i - y_i$.
+        \item Un buon modello ha residui \alert{centrati su 0} e senza struttura (nessun
+              \emph{bias} sistematico).
+        \item La loro \alert{dispersione} $\approx$ RMSE.
+        \item Code o asimmetrie segnalano molecole problematiche o non-linearità trascurate.
+      \end{itemize}
+      \smallcite{Esempio: residui del modello FreeSolv sul test set (media $\approx 0$).}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_residuals.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{Il laboratorio: QSPR su FreeSolv}
+\section{Parte 4 — Laboratorio}
+
+\begin{frame}{Dal caso semplice al caso reale}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item Nell'esempio: \alert{una} feature. Nei materiali servono \alert{molte} feature
+              (i descrittori di M1).
+        \item Stesso modello $\hat y=\boldsymbol\theta^\top\mathbf{x}_b$, stessa Normal
+              Equation, stesse metriche --- ora con $d=9$.
+        \item \alert{QSPR}: predire $\Delta G_{hyd}$ su \alert{FreeSolv} ($\sim$397 molecole,
+              valore sperimentale \emph{e} simulato).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_freesolv_dist.png}\\
+      \smallcite{FreeSolv: distribuzione del target.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Lab (1): caricare i dati e costruire le feature}
+\begin{lstlisting}
+import pandas as pd
+from rdkit import Chem
+from rdkit.Chem import Descriptors, Crippen, rdMolDescriptors
+
+df = pd.read_csv("FreeSolv_SAMPL.csv")          # iupac, smiles, expt, calc
+
+def featurize(smiles):                          # molecola -> 9 descrittori
+    m = Chem.MolFromSmiles(smiles)
+    return {"MolWt": Descriptors.MolWt(m), "MolLogP": Crippen.MolLogP(m),
+            "TPSA": rdMolDescriptors.CalcTPSA(m), "NumHDonors": rdMolDescriptors.CalcNumHBD(m),
+            "MolMR": Crippen.MolMR(m), ...}      # (gli altri descrittori di M1)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{pd.read\_csv} carica il dataset; \texttt{featurize} è la \alert{stessa di M1}.
+    \item Applicata a tutte le molecole costruisce la matrice $X$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Lab (2): train/test e standardizzazione}
+\begin{lstlisting}
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=42)
+scaler = StandardScaler().fit(X_tr)    # fit SOLO sul training set !
+X_tr_s = scaler.transform(X_tr)        # ... poi si trasformano entrambi
+X_te_s = scaler.transform(X_te)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{train\_test\_split}: si valuta sul \alert{test set} mai visto.
+    \item \texttt{StandardScaler}: media 0, varianza 1 (scale molto diverse).
+    \item \alert{No data leakage}: \texttt{fit} solo sul training, poi \texttt{transform} su entrambi.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Lab (3): Normal Equation a mano = scikit-learn}
+\begin{lstlisting}
+X_b   = add_dummy_feature(X_tr_s)
+theta = np.linalg.inv(X_b.T @ X_b) @ X_b.T @ y_tr     # a mano (9 feature)
+y_pred_ne = add_dummy_feature(X_te_s) @ theta
+
+lin = LinearRegression().fit(X_tr_s, y_tr)            # scikit-learn
+np.allclose(lin.coef_, theta[1:])                     # -> True : stessi parametri
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \alert{Identico} al caso a una variabile: cambia solo che ora $X$ ha 9 colonne.
+    \item Manuale e scikit-learn danno gli \alert{stessi coefficienti}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Lab (4): il risultato sul test set}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item Metriche sul test set: \alert{RMSE $=1.42$ kcal/mol}, MAE $=1.14$,
+              \alert{$R^2=0.81$}.
+        \item Il \alert{parity plot} (predetto vs sperimentale): nuvola attorno alla
+              diagonale; gli outlier sono le molecole su cui il lineare fatica.
+      \end{itemize}
+      \smallcite{Con un modello lineare e 9 descrittori spieghiamo l'81\% della varianza.}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[height=0.7\textheight]{img/fig_parity_ml.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lab (5): quali descrittori contano?}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item Con feature \alert{standardizzate}, l'ampiezza del coefficiente $\approx$
+              importanza; il segno = direzione.
+        \item \alert{TPSA} (polarità) e \alert{donatori H} $\to$ $\Delta G_{hyd}$ più
+              negativo (idratazione favorevole).
+        \item \alert{LogP} (lipofilicità) $\to$ effetto opposto.
+        \item Il modello \alert{riscopre la fisica} della solvatazione.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_coef.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lab (6): stesso osservabile, due angoli}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}\small
+        \item FreeSolv riporta \texttt{calc}: $\Delta G_{hyd}$ \alert{da simulazione}
+              (free energy alchemica, MD).
+        \item Sullo \emph{stesso} test set:
+      \end{itemize}
+      \begin{block}{Confronto}
+        \footnotesize
+        \begin{tabular}{@{}lcc@{}}
+          \toprule & RMSE & $R^2$ \\ \midrule
+          ML (QSPR) & 1.42 & 0.81 \\
+          Simulazione & 1.24 & 0.86 \\ \bottomrule
+        \end{tabular}
+      \end{block}
+      \smallcite{La fisica è più accurata ma costosa; il lineare ci arriva vicino quasi gratis.}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \centering
+      \includegraphics[height=0.72\textheight]{img/fig_parity_calc.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Lab (7): i limiti della Normal Equation}
+\begin{lstlisting}
+np.linalg.cond(X_b.T @ X_b)   # numero di condizionamento (alto = instabile)
+\end{lstlisting}
+  \begin{itemize}
+    \item Inversione di $X_b^\top X_b$: costo \alert{$\mathcal{O}(d^3)$} --- proibitivo con
+          molte feature (es.\ fingerprint a migliaia di bit).
+    \item Feature \alert{collineari} (M1) $\Rightarrow$ matrice quasi singolare, inversione
+          instabile.
+    \item Non scala a dataset enormi che non stanno in memoria.
+  \end{itemize}
+  \begin{block}{La soluzione: discesa del gradiente (Modulo M3)}
+    Iterativa, scalabile, generalizzabile: ``scende'' lungo la superficie di costo invece di
+    risolvere il sistema in un colpo solo.
+  \end{block}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Sintesi}
+\section{Parte 5 — Sintesi}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M2\_regressione\_freesolv.ipynb}}
+    \textbf{Parte A} (capire l'algoritmo) e \textbf{Parte B} (caso reale).
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{A --- esempio a una variabile}
+      \begin{enumerate}\small
+        \item dati (alcoli)
+        \item Normal Equation a mano (NumPy)
+        \item \texttt{lstsq}, \texttt{pinv}
+        \item \texttt{LinearRegression}
+        \item RMSE, MAE, $R^2$
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{B --- QSPR su FreeSolv}
+      \begin{enumerate}\small
+        \item caricamento + featurization
+        \item train/test + scaling
+        \item Normal Equation = sklearn
+        \item metriche + parity + coefficienti
+        \item ML vs simulazione; condizionamento $\to$ M3
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \smallcite{Esercizi: sottoinsieme di feature, senza scaling, fingerprint, cross-validation.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item Regressione lineare = retta/iperpiano che \alert{minimizza l'MSE}; i residui ottimi
+          sono \alert{ortogonali} allo spazio del modello.
+    \item La \alert{Normal Equation} dà i parametri in forma chiusa
+          $\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf{y}$ --- implementata a mano
+          \emph{e} con scikit-learn, stesso risultato.
+    \item Si valuta con \alert{RMSE, MAE, $R^2$} su dati di test; si leggono i \alert{residui}.
+    \item Su FreeSolv: $R^2=0.81$, vicino alla \alert{simulazione} ($R^2=0.86$), a costo
+          molto minore. I limiti ($\mathcal{O}(d^3)$, collinearità) motivano M3.
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~4 (\emph{Training Models}): regressione lineare, Normal Equation,
+              \texttt{lstsq}/\texttt{pinv}.
+        \item Cap.~2 (\emph{Performance Measures}): RMSE, MAE, train/test.
+        \item In aula: esempi riadattati ai materiali; codice in TF2/Keras dal Modulo M6.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M3 --- discesa del gradiente \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}

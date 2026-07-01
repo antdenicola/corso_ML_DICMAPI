@@ -1,0 +1,932 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  MaterIA Molecolare — Modulo M0: Introduzione (versione estesa)
+%  Parte 1: introduzione GENERALE al machine learning
+%  Parte 2: ML per l'Ingegneria dei Materiali
+%  Parte 3: il corso
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{chemfig}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.symbols,fit,backgrounds,calc}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: solo il numero di pagina, piccolo e discreto
+\setbeamertemplate{footline}{%
+  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
+  \vspace*{0.3cm}}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo, come nei sottotitoli del
+% riferimento grafico
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\title{\textbf{MaterIA Molecolare}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M0 --- Introduzione: dal machine learning ai materiali}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+% --- Roadmap ---
+\begin{frame}{Organizzazione del corso}
+
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Obiettivo}
+        Costruire l'\emph{intuizione}: cos'è il ML in generale e perché è
+        utile a un ingegnere dei materiali.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \item[\textbf{1.}] \textbf{Introduzione al machine learning}
+        \begin{itemize}\footnotesize 
+          \item che cos'è, perché, tipi di apprendimento
+          \item i principali algoritmi di ML
+          \item vocabolario, workflow, generalizzazione, overfitting
+        \end{itemize}
+        \item[\textbf{2.}] \textbf{Applicazioni specifiche di ML nell'Ingegneria dei Materiali}
+        \begin{itemize}\footnotesize
+          \item spazio chimico, paradigmi, workflow molecolare
+          \item ML come supporto al trattamento dati
+        \end{itemize}
+
+        \item[\textbf{3.}] \textbf{Hands-on (laboratorio)} 
+        \begin{itemize}\footnotesize
+          \item costruire un modello di ML da zero e con pacchetti standard
+        \end{itemize}
+      \end{enumerate}
+    \end{column}
+
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Prerequisiti}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Prerequisiti}
+        \footnotesize
+        \begin{itemize}
+          \item Python di base (numpy/pandas)
+          \item basi di termodinamica e struttura della materia
+          \item algebra lineare elementare e derivate
+        \end{itemize}
+        Il ML è costruito \emph{da zero}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Metodo}
+        \footnotesize
+        \begin{itemize}
+          \item lezione + \emph{laboratorio} (un notebook per modulo)
+          \item schema: caso generale, poi $\to$ caso dei materiali
+          \item codice ``a mano'' \emph{e} con i pacchetti standard
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La mappa del corso}
+  \centering
+  \begin{tabular}{@{}p{0.30\textwidth} p{0.44\textwidth} p{0.14\textwidth}@{}}
+    \toprule
+    \footnotesize\textbf{Algoritmo di ML} & \footnotesize\textbf{Adattamento materiali} & \footnotesize\textbf{Modulo} \\
+    \midrule
+    \footnotesize Descrittori e dati & \footnotesize featurization molecolare & \footnotesize M1 \\[0.35em]
+    \footnotesize Regressione lineare / Normal Eq. & \footnotesize QSPR: $T_g$, densità, $\Delta G_{hyd}$ & \footnotesize M2 \\[0.35em]
+    \footnotesize Discesa del gradiente & \footnotesize fitting proprietà $\sim$ force field & \footnotesize M3 \\[0.35em]
+    \footnotesize Validazione, regolarizzazione & \footnotesize overfitting nei QSPR & \footnotesize M4 \\[0.35em]
+    \footnotesize Perceptron / LTU & \footnotesize permea / non permea membrana & \footnotesize M5 \\[0.35em]
+    \footnotesize MLP / backpropagation & \footnotesize $\log P$, FreeSolv & \footnotesize M6 \\[0.35em]
+    \footnotesize DNN convoluzionale & \footnotesize micrografie SEM, diffrattogrammi & \footnotesize M7 \\[0.35em]
+    \footnotesize Softmax multi-classe & \footnotesize sistema cristallino & \footnotesize M8 \\[0.35em]
+    \footnotesize Graph Neural Network & \footnotesize molecole/cristalli come grafi & \footnotesize M9 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Stack software e documentazione}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \textbf{Strumenti}
+      \begin{itemize}\small
+        \item Python, \texttt{numpy}, \texttt{pandas}, \texttt{matplotlib}
+        \item \texttt{scikit-learn} --- ML classico
+        \item \textbf{Keras / TensorFlow 2} --- deep learning
+        \item \texttt{RDKit}, \texttt{matminer}, \texttt{pymatgen}
+        \item \texttt{PyTorch Geometric} / \texttt{Spektral} --- GNN
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \textbf{Documentazione}
+      \begin{itemize}\small
+        \item \href{https://scikit-learn.org}{scikit-learn.org}
+        \item \href{https://keras.io}{keras.io} ~\textbar~ \href{https://www.tensorflow.org}{tensorflow.org}
+        \item \href{https://www.rdkit.org/docs}{rdkit.org/docs}
+        \item \href{https://hackingmaterials.lbl.gov/matminer}{hackingmaterials.lbl.gov/matminer}
+        \item \href{https://pymatgen.org}{pymatgen.org}
+        \item \href{https://pytorch-geometric.readthedocs.io}{pytorch-geometric.readthedocs.io}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Valutazione}
+  \centering
+  \begin{tabular}{@{}p{0.30\textwidth} c p{0.42\textwidth}@{}}
+    \toprule
+    \textbf{Componente} & \textbf{Peso} & \textbf{Cosa} \\
+    \midrule
+    Progetto di laboratorio & 90\% & Notebook su un caso reale: featurization, modello, validazione, confronto con un riferimento fisico. \\[0.6em]
+    Esercitazioni in itinere & 10\% & Brevi consegne sui laboratori. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+
+
+% --- Testo consigliato ---
+\begin{frame}{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning with Scikit-Learn,
+        Keras \& TensorFlow}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Kuna Roy, Arkaprava Banerjee, \emph{Materials Informatics II} Challenges and Advances in Computational
+Chemistry and Physics, Springer, 2023.
+        \item Notebooks Interattivi forniti a lezione.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Introduzione al machine learning}
+\section{Parte 1 — Introduzione al ML}
+
+\begin{frame}{Che cos'è il machine learning?}
+  \begin{block}{Due definizioni classiche}
+    \small
+    \emph{``Il campo di studio che dà ai calcolatori la capacità di apprendere senza essere
+    esplicitamente programmati.''} --- A.~Samuel (1959)\\[0.4em]
+    \emph{``Un programma apprende dall'esperienza $E$ rispetto a un compito $T$ e a una
+    misura di prestazione $P$, se la sua prestazione su $T$, misurata da $P$, migliora con
+    $E$.''} --- T.~Mitchell (1997)
+  \end{block}
+  \begin{itemize}
+    \item Idea centrale: \alert{imparare dai dati} (l'esperienza $E$) invece di seguire
+          regole scritte a mano.
+    \item Esempio: $T=$ filtrare lo spam, $E=$ email di esempio etichettate,
+          $P=$ percentuale di email classificate correttamente.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{ML vs programmazione tradizionale}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \centering \textbf{Approccio classico}\\[0.3em]
+      \begin{tikzpicture}[font=\scriptsize,node distance=0.5cm,
+        b/.style={draw=matgray,rounded corners,fill=white,minimum width=1.9cm,minimum height=0.8cm,align=center}]
+        \node[b](r){regole\\(a mano)};
+        \node[b,below=of r](d){dati};
+        \node[b,right=1.1cm of $(r)!0.5!(d)$,fill=matlight,draw=matblue](p){programma};
+        \node[b,right=1.1cm of p](o){risposte};
+        \draw[-{Stealth}](r)-|(p); \draw[-{Stealth}](d)-|(p); \draw[-{Stealth}](p)--(o);
+      \end{tikzpicture}\\[0.3em]
+      \smallcite{L'uomo scrive le regole.}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering \textbf{Machine learning}\\[0.3em]
+      \begin{tikzpicture}[font=\scriptsize,node distance=0.5cm,
+        b/.style={draw=matgray,rounded corners,fill=white,minimum width=1.9cm,minimum height=0.8cm,align=center}]
+        \node[b](d){dati};
+        \node[b,below=of d](o){risposte\\(esempi)};
+        \node[b,right=1.1cm of $(d)!0.5!(o)$,fill=matlight,draw=mataccent,thick](p){algoritmo\\di apprendimento};
+        \node[b,right=1.1cm of p](r){\textbf{regole}\\(modello)};
+        \draw[-{Stealth}](d)-|(p); \draw[-{Stealth}](o)-|(p); \draw[-{Stealth}](p)--(r);
+      \end{tikzpicture}\\[0.3em]
+      \smallcite{L'algoritmo \emph{ricava} le regole dai dati.}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}\color{matblue}\itshape
+    Il ML ribalta il flusso: da ``dati + regole $\to$ risposte'' a
+    ``dati + risposte $\to$ regole''.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Perché (e quando) usare il machine learning}
+  Il ML conviene quando l'approccio a regole esplicite fallisce o è troppo oneroso:
+  \begin{itemize}
+    \item \alert{Problemi troppo complessi} per regole scritte a mano (riconoscere un volto,
+          predire una proprietà da una struttura).
+    \item \alert{Liste di regole interminabili}: meglio far emergere i pattern dai dati.
+    \item \alert{Ambienti che cambiano}: il modello si ri-addestra su dati nuovi.
+    \item \alert{Tanti dati} da cui estrarre conoscenza (\emph{data mining}).
+  \end{itemize}
+  \vspace{0.3em}
+  \begin{block}{Nei materiali}
+    Tutte e quattro le condizioni valgono: relazioni struttura--proprietà complesse, dati
+    da esperimenti e/o simulazioni/modellazione, spazio delle proprietà dei materiali vastissimo.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Un esempio intuitivo: il filtro anti-spam}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{enumerate}
+        \item Si raccolgono email \alert{etichettate} (spam / non spam): è l'\emph{esperienza}.
+        \item L'algoritmo trova i \alert{pattern} che distinguono le due classi (parole,
+              mittente, link\dots).
+        \item Il \alert{modello} risultante classifica email \emph{nuove}.
+        \item Se compaiono nuovi tipi di spam, si \alert{ri-addestra} con dati aggiornati.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Gli stessi ingredienti}
+        \footnotesize
+        \emph{esempi etichettati} $\to$ \emph{addestramento} $\to$ \emph{modello} $\to$
+        \emph{predizione su dati nuovi}.\\[0.3em]
+        Li ritroveremo \emph{identici} per predire una proprietà di un materiale.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{I tre tipi di apprendimento}
+  \begin{center}
+    \includegraphics[width=0.7\textwidth]{img/fig_apprendimento.png}
+  \end{center}
+\end{frame}
+
+\begin{frame}{I tre tipi di apprendimento}
+  \begin{columns}[T]
+    \begin{column}{0.34\textwidth}
+      \begin{block}{Supervisionato}
+        \footnotesize Dati \alert{etichettati} $(\mathbf{x},y)$.\\
+        Si impara a predire $y$.\\[0.2em]
+        \emph{regressione} (numero)\\ \emph{classificazione} (classe)
+      \end{block}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \begin{block}{Non supervisionato}
+        \footnotesize Dati \alert{senza etichette}.\\
+        Si scopre struttura.\\[0.2em]
+        \emph{clustering}\\ \emph{riduzione di dimensionalità}
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Per rinforzo}
+        \footnotesize Un \alert{agente} agisce e riceve \emph{ricompense}.\\
+        Impara una strategia.\\[0.2em]
+        \emph{controllo, robotica, giochi}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}\color{matblue}
+    In questo corso ci concentriamo sull'\textbf{apprendimento supervisionato}
+    (regressione e classificazione).
+  \end{center}
+\end{frame}
+
+\begin{frame}{Apprendimento supervisionato}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Regressione --- $y$ continuo}
+        Predire un \emph{numero}.
+        \begin{itemize}\footnotesize
+          \item prezzo di una casa, temperatura
+          \item \alert{proprietà di un materiale}: $T_g$, $\Delta G_{hyd}$, modulo elastico
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Classificazione --- $y$ discreto}
+        Assegnare una \emph{classe}.
+        \begin{itemize}\footnotesize
+          \item spam / non spam, gatto / cane
+          \item \alert{materiali}: permea / non permea, fase stabile / metastabile
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.5em}
+  \begin{center}
+    \begin{tikzpicture}[font=\scriptsize]
+      % regressione
+      \begin{scope}
+        \draw[->](0,0)--(2.4,0) node[right]{$x$}; \draw[->](0,0)--(0,1.6) node[above]{$y$};
+        \foreach \x/\y in {0.3/0.3,0.7/0.55,1.1/0.7,1.5/1.05,1.9/1.15}{\fill[matblue](\x,\y)circle(1.6pt);}
+        \draw[mataccent,thick](0.2,0.25)--(2.1,1.25);
+        \node at (1.2,-0.45){regressione};
+      \end{scope}
+      % classificazione
+      \begin{scope}[xshift=5cm]
+        \draw[->](0,0)--(2.4,0) node[right]{$x_1$}; \draw[->](0,0)--(0,1.6) node[above]{$x_2$};
+        \foreach \x/\y in {0.4/1.1,0.7/1.3,0.5/0.8,0.9/1.0}{\fill[matblue](\x,\y)circle(1.8pt);}
+        \foreach \x/\y in {1.5/0.4,1.9/0.6,1.6/0.8,2.0/0.3}{\fill[matwarm](\x,\y)circle(1.8pt);}
+        \draw[mataccent,thick,dashed](0.3,1.5)--(2.1,0.1);
+        \node at (1.2,-0.45){classificazione};
+      \end{scope}
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Apprendimento non supervisionato (cenni)}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \begin{itemize}
+        \item Nessuna etichetta: si cerca \alert{struttura nascosta} nei dati.
+        \item \alert{Clustering}: raggruppare oggetti simili (es.\ famiglie di molecole con
+              comportamento affine).
+        \item \alert{Riduzione di dimensionalità} (es.\ PCA): comprimere molte feature in
+              poche, per visualizzare o togliere ridondanza.
+        \item Spesso usato per \emph{esplorare} i dati prima del supervisionato.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \foreach \x/\y in {0.2/0.3,0.5/0.5,0.3/0.7,0.6/0.2}{\fill[matblue](\x,\y)circle(2pt);}
+        \foreach \x/\y in {1.7/1.5,2.0/1.7,1.8/1.9,2.1/1.4}{\fill[matwarm](\x,\y)circle(2pt);}
+        \foreach \x/\y in {1.9/0.3,2.2/0.5,2.0/0.1}{\fill[mataccent](\x,\y)circle(2pt);}
+        \draw[matblue,dashed] (0.4,0.45) circle (0.5);
+        \draw[matwarm,dashed] (1.95,1.65) circle (0.5);
+        \draw[mataccent,dashed] (2.05,0.3) circle (0.45);
+        \node at (1.2,-0.4){clustering};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il vocabolario del machine learning}
+  \centering
+  \begin{tabular}{@{}p{0.26\textwidth} p{0.66\textwidth}@{}}
+    \toprule
+    \textbf{Termine} & \textbf{Significato} \\
+    \midrule
+    esempio / istanza & un singolo dato (es.\ una molecola) \\[0.35em]
+    \hspace{0pt}\alert{feature} ($\mathbf{x}$) & le variabili in ingresso (descrittori) \\[0.35em]
+    \hspace{0pt}\alert{label} / target ($y$) & la risposta da predire (la proprietà) \\[0.35em]
+    dataset ($X, \mathbf{y}$) & l'insieme degli esempi (matrice $+$ vettore) \\[0.35em]
+    \hspace{0pt}\alert{modello} ($f_\theta$) & la funzione che predice $y$ da $\mathbf{x}$ \\[0.35em]
+    \hspace{0pt}\alert{parametri} ($\theta$) & i numeri ``appresi'' durante l'addestramento \\[0.35em]
+    training / inferenza & addestrare il modello / usarlo per predire \\
+    \bottomrule
+  \end{tabular}\\[0.4em]
+\end{frame}
+
+\begin{frame}{Come ``impara'' un modello?}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \begin{enumerate}
+        \item Si sceglie una \alert{forma del modello} $f_\theta$ (es.\ una retta) con
+              parametri $\theta$ ignoti.
+        \item Si definisce una \alert{funzione di costo} che misura quanto le predizioni
+              sbagliano (es.\ errore quadratico medio).
+        \item Si \alert{minimizza} il costo scegliendo $\theta$: è l'\emph{addestramento}.
+        \item Il modello ottimo si usa per \alert{predire} su dati nuovi.
+      \end{enumerate}
+      \smallcite{Vedremo il ``come minimizzare'' in M2 (forma chiusa) e M3 (discesa del gradiente).}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \draw[->](0,0)--(3,0) node[right]{$\theta$}; \draw[->](0,0)--(0,2.2) node[above]{costo $J$};
+        \draw[matblue,thick] plot[domain=0.2:2.8,samples=50] (\x,{0.6*(\x-1.5)^2+0.3});
+        \fill[matwarm](1.5,0.3)circle(2.5pt);
+        \node[matwarm] at (1.9,0.15){minimo};
+      \end{tikzpicture}\\
+      \smallcite{Addestrare = scendere nella ``valle'' del costo.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il workflow di un progetto di ML}
+  \begin{center}
+  \scalebox{0.95}{%
+  \begin{tikzpicture}[node distance=0.55cm,font=\footnotesize,
+    b/.style={rectangle,rounded corners,draw=matblue,thick,fill=matlight,
+              minimum width=2.0cm,minimum height=1.0cm,align=center},
+    a/.style={-{Stealth[length=2.5mm]},thick,color=mataccent}]
+    \node[b](d){dati};
+    \node[b,right=of d](f){feature\\(featurization)};
+    \node[b,right=of f](m){modello\\(training)};
+    \node[b,right=of m](v){valutazione};
+    \node[b,right=of v](u){uso /\\predizione};
+    \draw[a](d)--(f); \draw[a](f)--(m); \draw[a](m)--(v); \draw[a](v)--(u);
+    \draw[a](v.south) .. controls +(0,-0.7) and +(0,-0.7) .. (m.south)
+      node[midway,below,font=\scriptsize,matgray]{itera/migliora};
+  \end{tikzpicture}}
+  \end{center}
+  \begin{itemize}\small
+    \item Raccolta e pulizia dei \alert{dati} $\to$ costruzione delle \alert{feature} $\to$
+          \alert{addestramento} $\to$ \alert{valutazione} $\to$ messa in uso.
+    \item È un ciclo: i risultati della valutazione guidano il miglioramento.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Addestramento e generalizzazione}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \begin{itemize}
+        \item Obiettivo vero: predire bene su dati \alert{mai visti}, non memorizzare il
+              training.
+        \item Si dividono i dati:
+        \begin{itemize}\footnotesize
+          \item \alert{training set} --- per addestrare;
+          \item \alert{validation set} --- per scegliere il modello/iperparametri;
+          \item \alert{test set} --- per la stima finale, onesta.
+        \end{itemize}
+        \item \alert{Generalizzazione} = prestazione su dati nuovi. È ciò che conta.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \fill[matblue!70](0,0) rectangle (3.4,0.5); \node[white] at (1.0,0.25){train};
+        \fill[mataccent!80](2.0,0) rectangle (3.4,0.5);
+        \fill[matwarm!80](2.7,0) rectangle (3.4,0.5);
+        \node[white,font=\tiny] at (2.35,0.25){val}; \node[white,font=\tiny] at (3.05,0.25){test};
+        \draw (0,0) rectangle (3.4,0.5);
+      \end{tikzpicture}\\[0.4em]
+      \smallcite{Il test set non si tocca fino alla fine.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Overfitting e underfitting}
+  \begin{center}
+    \includegraphics[width=0.96\textwidth]{img/fig_over_under.png}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\small
+    \item \alert{Underfitting}: modello troppo semplice, non cattura la relazione (errore
+          alto ovunque).
+    \item \alert{Overfitting}: modello troppo complesso, ``impara il rumore'', non
+          generalizza.
+    \item Cerchiamo il \alert{giusto compromesso} di complessità.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Il compromesso bias--varianza}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item Aumentando la complessità, l'errore sul \alert{training} cala sempre\dots
+        \item \dots ma quello su dati \alert{nuovi} (validation) prima cala, poi
+              \emph{risale}: è l'overfitting.
+        \item Il minimo della curva di validation indica la \alert{complessità ottimale}.
+        \item Rimedi (M4): più dati, \emph{regolarizzazione}, selezione delle feature.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_complexity.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Problemi comuni del machine learning}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Problemi dei dati}
+      \begin{itemize}\small
+        \item dati \alert{insufficienti}
+        \item dati \alert{non rappresentativi} (bias di campionamento)
+        \item dati di \alert{scarsa qualità} (rumore, errori)
+        \item feature \alert{irrilevanti} (``garbage in, garbage out'')
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Problemi del modello}
+      \begin{itemize}\small
+        \item \alert{overfitting} (troppo complesso)
+        \item \alert{underfitting} (troppo semplice)
+        \item scelta sbagliata di feature/algoritmo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.5em}
+  \begin{block}{Nei materiali, la sfida n.1 sono i dati}
+    Dataset spesso \alert{piccoli} e costosi: la qualità delle feature (descrittori) e una
+    validazione onesta contano più dell'algoritmo.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Quanto contano i dati}
+  \begin{itemize}
+    \item Spesso \alert{più dati} battono un algoritmo più sofisticato (``the unreasonable
+          effectiveness of data'').
+    \item Ma nei materiali i dati sono \alert{costosi}: ogni punto è un esperimento o una
+          simulazione.
+    \item Da qui l'importanza di:
+    \begin{itemize}\footnotesize
+      \item \alert{featurization} basata sulla fisica (M1),
+      \item \alert{modelli semplici} e regolarizzati con pochi dati (M2--M4),
+    \end{itemize}
+  \end{itemize}
+  \begin{center}\color{matblue}\itshape
+    Il ML nei materiali vive nel regime dei ``piccoli dati di alta qualità''.
+  \end{center}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{Il machine learning per l'Ingegneria dei Materiali}
+\section{Parte 2 — ML nei materiali}
+
+\begin{frame}{Dal generale allo specifico}
+  \begin{itemize}
+    \item Tutto ciò che abbiamo visto vale ovunque; ora lo \alert{caliamo nei materiali},
+          con un occhiu più attento alla scala \alert{molecolare}.
+    \item Stesso workflow, stesso vocabolario; cambiano i \emph{dati} (molecole, strutture)
+          e le \emph{feature} (descrittori molecolari).
+    \item Filo conduttore: il ML come \alert{supporto ai dati sperimentali o da simulazione}.
+  \end{itemize}
+  \begin{block}{Domanda guida della Parte 2}
+    Possiamo \emph{predire} la proprietà di un materiale \emph{prima} di sintetizzarlo o di
+    simularlo in dettaglio?
+  \end{block}
+\end{frame}
+
+\begin{frame}{Il problema: lo spazio chimico è enorme}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item Le molecole \emph{drug-like} stimate: $\sim 10^{60}$.
+        \item Polimeri, leghe, MOF: combinazioni di composizione, struttura e processo
+              praticamente illimitate.
+        \item Sintetizzare e misurare ogni candidato è \alert{impossibile}; simularli tutti
+              con metodi più o meno accurati (calcoli \alert{ab-initio}, \alert{MD}, \alert{Finite Element}) è troppo costoso.
+      \end{itemize}
+      \begin{block}{Idea}
+        Usare i dati \emph{esistenti} per predire, ed esplorare lo spazio per
+        \emph{estrapolazione}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.0]
+        \draw[rounded corners, draw=matblue, fill=matlight, line width=0.8pt]
+              (-0.2,-0.2) rectangle (5.0,3.7);
+        \node[matblue, font=\footnotesize\bfseries] at (2.4,3.45) {Spazio dei materiali};
+        \foreach \x/\y in {0.5/0.6,1.1/1.7,0.8/2.6,1.6/0.9,2.1/2.2,1.4/1.3,2.6/0.7,3.0/1.6,
+                           3.5/2.5,2.9/2.9,4.0/1.1,4.3/2.0,3.6/0.6,0.6/1.2,2.3/2.8,1.9/1.7,
+                           3.2/2.2,4.4/0.8,1.2/2.2,3.9/2.7}{\fill[matgray!35] (\x,\y) circle (2.6pt);}
+        \foreach \x/\y in {1.6/0.9,2.6/0.7,3.0/1.6}{\fill[mataccent] (\x,\y) circle (4.5pt);}
+        \node[star, star points=5, star point ratio=2.3, fill=matblue, inner sep=2.2pt] (cand) at (3.5,2.5) {};
+        \draw[matblue, -{Stealth[length=2.2mm]}, thick] (3.0,1.6) -- (cand);
+      \end{tikzpicture}\\[0.2em]
+      {\footnotesize \textcolor{mataccent}{$\bullet$}~noti \quad
+       \textcolor{matgray!60}{$\bullet$}~da esplorare \quad
+       \textcolor{matblue}{$\star$}~da predire}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tre paradigmi, non in competizione}
+  \begin{columns}[T]
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Esperimento}
+        Misura diretta. Affidabile ma \alert{lento e costoso}; copre pochi sistemi.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Simulazione}
+        \emph{Ab-initio} (DFT) o \emph{Molecular Dynamics} (MD). Predittiva, ma
+        \alert{costo $\uparrow$} con dimensione e accuratezza.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Machine learning}
+        Impara dai dati esistenti. \alert{Veloce} in predizione, ma vale nel suo
+        \emph{dominio} di dati.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.5em}
+  \begin{center}\color{matblue}\itshape
+    Il ML non sostituisce esperimento e simulazione: ne \textbf{amplifica} il valore,
+    riusando i dati che producono.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Materials informatics: l'idea data-driven}
+  \begin{itemize}
+    \item Decenni di esperimenti e simulazioni hanno prodotto \alert{database}: Materials
+          Project, QM9, MoleculeNet, matminer\dots
+    \item \emph{Materials informatics} = usare questi dati per costruire modelli predittivi
+          struttura--proprietà.
+    \item Focus del corso: il \alert{lato molecolare} --- descrittori, proprietà da
+          simulazione, QSPR/QSAR, molecole come grafi.
+  \end{itemize}
+  \begin{block}{In questo corso}
+    Progressione dal semplice (regressione lineare) al complesso (reti, grafi), usando metodi di ML 
+    \textbf{su casi reali per i materiali}.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Qualche caso reale}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item \alert{Batterie}: screening di elettroliti e materiali catodici.
+        \item \alert{Catalisi}: predizione di energie di adsorbimento (es.\ dataset OC20).
+        \item \alert{Polimeri}: $T_g$, permeabilità, proprietà meccaniche da descrittori.
+        \item \alert{Farmaci/membrane}: solubilità, lipofilicità, permeabilità.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Cosa hanno in comune}
+        \footnotesize
+        Un \emph{osservabile} da predire, dei \emph{descrittori} come ingresso, e un
+        \emph{dataset} (sperimentale o simulato) per addestrare.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \smallcite{Useremo dataset di questo tipo lungo tutto il corso (FreeSolv, Lipophilicity, QM9, BBBP, Materials Project).}
+\end{frame}
+
+\begin{frame}{Il workflow data-driven nei materiali}
+  \begin{center}
+  \scalebox{0.95}{%
+  \begin{tikzpicture}[node distance=1.2cm,
+      box/.style={rectangle, rounded corners, draw=matblue, thick, fill=matlight,
+                  minimum width=2.3cm, minimum height=1.25cm, align=center, font=\small},
+      arr/.style={-{Stealth[length=3mm]}, thick, color=mataccent}]
+    \node[box] (struct) {\textbf{Struttura}\\\scriptsize SMILES, cristallo};
+    \node[box, right=of struct] (descr) {\textbf{Descrittore}\\\scriptsize feature numeriche};
+    \node[box, right=of descr] (model) {\textbf{Modello}\\\scriptsize $f_\theta$};
+    \node[box, right=of model] (prop) {\textbf{Proprietà}\\\scriptsize $\hat{y}$};
+    \draw[arr] (struct) -- (descr) node[midway,above,font=\scriptsize,matgray]{featurize};
+    \draw[arr] (descr) -- (model);
+    \draw[arr] (model) -- (prop) node[midway,above,font=\scriptsize,matgray]{predici};
+  \end{tikzpicture}}
+  \end{center}
+  \begin{itemize}\small
+    \item Il \alert{descrittore} traduce una struttura in un vettore di numeri: qui entra la
+          chimica/fisica del materiale (Modulo M1).
+    \item Il \alert{modello} $f_\theta$ apprende i parametri dai dati (M2 in poi).
+    \item Stesso schema per molecole, polimeri e aggregati.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Esempio concreto: Tg di un polimero}
+  \begin{center}
+  \footnotesize
+  \texttt{C=Cc1ccccc1}\;\;\textcolor{mataccent}{$\xrightarrow{\text{decodifica SMILES}}$}\;\;
+  \raisebox{-1.0em}{\scalebox{0.55}{\chemfig{=[:30]-[:-30]*6(-=-=-=)}}}\;\;
+  \textcolor{matgray}{(stirene --- monomero del polistirene)}
+  \end{center}
+  \begin{center}
+  \scalebox{0.92}{%
+  \begin{tikzpicture}[node distance=1.2cm,
+      box/.style={rectangle, rounded corners, draw=matblue, thick, fill=matlight,
+                  minimum height=1.15cm, align=center, font=\scriptsize},
+      arr/.style={-{Stealth[length=2.5mm]}, thick, color=mataccent}]
+    \node[box, text width=2.2cm] (a) {\textbf{Struttura}\\molecola};
+    \node[box, right=of a, text width=3.0cm] (b) {\textbf{Descrittori} (RDKit)\\polarizzabilità,\\peso mol., aromaticità};
+    \node[box, right=of b, text width=2.0cm] (c) {\textbf{Regressione}\\$f_\theta$};
+    \node[box, right=of c, text width=1.9cm] (d) {$\hat{T_g}=373$ K};
+    \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+  \end{tikzpicture}}
+  \end{center}
+  \begin{itemize}\small
+    \item Output continuo $\Rightarrow$ \alert{regressione} (lo applicheremi nel modulo M2 sul database FreeSolv).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Le due famiglie di modelli: applicazioni ai materiali}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Regressione}
+        \footnotesize predire un numero
+        \begin{itemize}
+          \item $T_g$, densità, energia coesiva
+          \item $\log P$, $\Delta G_{hyd}$, barriera di un PMF
+        \end{itemize}
+        \smallcite{Moduli M2, M3, M6, M9}
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Classificazione}
+        \footnotesize assegnare una classe
+        \begin{itemize}
+          \item permea / non permea una membrana
+          \item sistema cristallino, fase stabile/metastabile
+        \end{itemize}
+        \smallcite{Moduli M5, M7, M8}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.5em}
+  \begin{center}\color{matblue}
+    Primo passo di ogni progetto: \textbf{qual è l'osservabile target?} Numero o etichetta?
+  \end{center}
+\end{frame}
+
+\begin{frame}{Le sorgenti di dati nei materiali}
+  \centering
+  \begin{tabular}{@{}p{0.26\textwidth} p{0.46\textwidth} p{0.16\textwidth}@{}}
+    \toprule
+    \footnotesize\textbf{Database} & \footnotesize\textbf{Contenuto} & \footnotesize\textbf{Tipo} \\
+    \midrule
+    \footnotesize QM9 & \footnotesize $\sim$134k molecole, proprietà DFT & \footnotesize simulazione \\[0.35em]
+    \footnotesize FreeSolv & \footnotesize $\Delta G_{hyd}$ (espt + calc) & \footnotesize espt + sim \\[0.35em]
+    \footnotesize MoleculeNet & \footnotesize Lipophilicity, ESOL, BBBP\dots & \footnotesize misto \\[0.35em]
+    \footnotesize Materials Project & \footnotesize cristalli, proprietà DFT & \footnotesize simulazione \\[0.35em]
+    \footnotesize matminer & \footnotesize feature e dataset di materiali & \footnotesize libreria \\
+    \bottomrule
+  \end{tabular}\\[0.4em]
+  \smallcite{Molti accessibili come CSV o via librerie (deepchem, pymatgen): li useremo nei laboratori.}
+\end{frame}
+
+\begin{frame}{ML come supporto della simulazione}
+  \begin{block}{funzione surrogata}
+    Una funzione $f_\theta$, veloce, che \textbf{riproduce la relazione ingresso--uscita} di
+    una simulazione costosa, dopo essere stata \emph{addestrata} sui suoi risultati.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}\small
+        \item Una simulazione MD \emph{atomistica} di un polimero (densità, $T_g$) richiede
+              \alert{ore--giorni} per sistema.
+        \item Il surrogato ML predice in \alert{millisecondi}.
+        \item La simulazione resta per i casi critici e per \emph{verificare} il surrogato.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Compromesso}
+        \centering\small
+        \begin{tabular}{@{}lcc@{}}
+          \toprule & Simul. & ML \\ \midrule
+          Costo & alto & basso \\
+          Fisica & esplicita & implicita \\
+          Dominio & ampio & dei dati \\ \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Comparazione: stessa osservabile, da due punti di vista diversi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{FreeSolv}
+        \small $\sim$600 molecole con l'\textbf{energia libera di idratazione}
+        $\Delta G_{hyd}$, sperimentale e calcolata da simulazione.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Lipophilicity}
+        \small $\sim$4200 composti con il \textbf{coefficiente di partizione}
+        acqua/ottanolo $\log D$, chiave per la permeabilità.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  \textbf{Come li useremo} (M2, M6, M9): leggere la \emph{stessa} osservabile da due punti di vista diversi
+  --- \emph{fisico} (simulazione + free energy) e \emph{data-driven} (modello ML) --- e
+  confrontarli su costo, accuratezza, trasferibilità.
+  \begin{center}\color{matblue}\itshape
+    Un ponte esplicito fra la simulazione molecolare e il modello statistico.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Oltre le proprietà scalari}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      Il ML nei materiali non predice solo numeri:
+      \begin{itemize}
+        \item \alert{Immagini}: micrografie SEM, diffrattogrammi $\to$ riconoscere fasi e
+              microstrutture (reti convoluzionali, M7).
+        \item \alert{Cristalli}: classificare sistema cristallino / gruppo spaziale
+              (softmax, M8).
+        \item \alert{Grafi}: molecole e cristalli come grafi, proprietà quantomeccaniche
+              (graph neural network, M9).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize,every node/.style={align=center}]
+        \node[draw=matblue,rounded corners,fill=matlight,minimum width=2.4cm] (i){immagini\\(CNN)};
+        \node[draw=matblue,rounded corners,fill=matlight,minimum width=2.4cm,below=0.3cm of i] (c){cristalli\\(softmax)};
+        \node[draw=matblue,rounded corners,fill=matlight,minimum width=2.4cm,below=0.3cm of c] (g){grafi\\(GNN)};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item Il ML \alert{impara dai dati} invece di seguire regole scritte a mano; noi usiamo
+          l'\alert{apprendimento supervisionato} (regressione e classificazione).
+    \item Ogni progetto segue il workflow \alert{dati $\to$ feature $\to$ modello $\to$
+          valutazione}; conta la \alert{generalizzazione}, non la memoria.
+    \item Attenzione a \alert{overfitting/underfitting} e alla qualità dei dati.
+    \item Nei materiali: workflow \alert{struttura $\to$ descrittore $\to$ proprietà}; il ML
+          è un \alert{surrogato} della simulazione (tema FreeSolv/Lipophilicity).
+  \end{enumerate}
+  \begin{center}\color{matblue}\itshape
+    Prossimo modulo (M1): da una struttura a un vettore di feature.
+  \end{center}
+\end{frame}
+
+\end{document}

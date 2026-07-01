@@ -1,0 +1,570 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  MaterIA Molecolare — Modulo M8: Classificazione lineare — LTU e Perceptron
+%  Stile di casa: parti con separatori, teoria + codice, laboratorio BBBP
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: solo il numero di pagina, piccolo e discreto
+\setbeamertemplate{footline}{%
+  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
+  \vspace*{0.3cm}}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{MaterIA Molecolare}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M8 --- Classificazione lineare: LTU e Perceptron}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 9 \;\textbar\; Dalla previsione di un numero alla decisione fra due classi}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] \textbf{Dalla regressione alla classificazione}
+        \item[\textbf{2.}] \textbf{La LTU}: il neurone a soglia
+        \item[\textbf{3.}] \textbf{Il Perceptron}: come si impara
+        \item[\textbf{4.}] \textbf{I limiti} del Perceptron
+        \item[\textbf{5.}] \textbf{Laboratorio}: permea la barriera emato-encefalica? \hfill\smallcite{caso reale}
+        \item[\textbf{6.}] \textbf{Sintesi} e prossimi passi
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Il filo di M1--M7 $\to$ M8}
+        \footnotesize Finora abbiamo predetto un \emph{numero} (M1--M4) o esplorato lo
+        spazio dei descrittori con alberi, foreste e PCA (M5--M7). Oggi il target diventa
+        una \emph{categoria}: una molecola attraversa o no una membrana. Stessi ingredienti
+        (descrittori, costo, ottimizzazione), problema diverso.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Dalla regressione alla classificazione}
+\section{Parte 1 — Classificazione}
+
+\begin{frame}{Un problema diverso: prevedere una categoria}
+  \begin{itemize}
+    \item M2--M4: il target $y$ era un \alert{numero reale} ($\Delta G_{hyd}$ in kcal/mol) ---
+          un problema di \alert{regressione}.
+    \item Molte domande dei materiali chiedono invece: \alert{questa molecola appartiene alla
+          classe A o alla classe B?} --- un problema di \alert{classificazione}.
+    \item Esempi: una molecola \emph{permea} o \emph{non permea} una membrana? Una fase è
+          \emph{stabile} o \emph{metastabile}? Un polimero è \emph{amorfo} o
+          \emph{semicristallino}?
+    \item Oggi: il caso più semplice, la \alert{classificazione binaria} (due sole classi).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{L'esempio di Géron: Iris e la classificazione binaria}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Nel libro: il dataset \emph{Iris} --- misure di petali e sepali di fiori, tre
+              specie.
+        \item Il problema più semplice: \emph{Iris Setosa} contro tutte le altre --- due
+              classi, separabili da una \alert{retta} nello spazio delle due feature.
+        \item Il Perceptron impara esattamente quella retta.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Perché partire da un caso pulito}
+        \footnotesize Iris Setosa vs resto è un caso ``da manuale'': linearmente separabile.
+        Serve per capire il \emph{meccanismo} prima di affrontare un caso reale, più
+        rumoroso -- esattamente come oggi faremo con un problema di permeabilità molecolare.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il nostro caso: attraversare la barriera emato-encefalica}
+  \begin{itemize}
+    \item La \alert{barriera emato-encefalica} (BBB, \emph{blood-brain barrier}) protegge il
+          cervello: lascia passare alcune molecole, ne blocca altre.
+    \item Rilevante per il design di farmaci (serve superarla) e per la tossicologia
+          ambientale (serve \emph{non} superarla, es. inquinanti, nanoplastiche).
+    \item Problema di classificazione binaria: data una molecola (SMILES), \alert{permea}
+          (BBB+) o \alert{non permea} (BBB-) la barriera?
+    \item Dataset reale: \textbf{BBBP} (\emph{Blood-Brain Barrier Penetration}, MoleculeNet)
+          --- centinaia di molecole reali (farmaci e non) con etichetta sperimentale.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Il dataset BBBP}
+  \centering
+  \begin{tabular}{@{}p{0.30\textwidth} p{0.62\textwidth}@{}}
+    \toprule
+    \textbf{Colonna} & \textbf{Significato} \\
+    \midrule
+    \texttt{name} & nome della molecola (farmaco o composto) \\[0.3em]
+    \texttt{smiles} & struttura molecolare in notazione SMILES \\[0.3em]
+    \texttt{p\_np} & \hspace{0pt}\alert{1} = permea la BBB, \hspace{0pt}\alert{0} = non permea \\
+    \bottomrule
+  \end{tabular}\\[0.6em]
+  \begin{itemize}\small
+    \item Nel corso: un sottoinsieme reale di \textbf{489} molecole (283 permeano, 206 no).
+    \item Stesso punto di partenza di M1: da SMILES a descrittori con RDKit --- poi un
+          modello di classificazione al posto di uno di regressione.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{La LTU: il neurone a soglia}
+\section{Parte 2 — La LTU}
+
+\begin{frame}{La Linear Threshold Unit (LTU)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item Il mattone più semplice della classificazione lineare: la \alert{LTU} (Linear
+              Threshold Unit).
+        \item Calcola una combinazione lineare delle feature, esattamente come la regressione
+              lineare di M2: $z = \mathbf{w}^\top\mathbf{x} + b$.
+        \item Ma poi applica una \alert{soglia}: se $z>0$ restituisce una classe, altrimenti
+              l'altra --- non un numero continuo, una decisione binaria.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{La LTU in formula}
+        \[ \hat y = \begin{cases} 1 & \text{se } \mathbf{w}^\top\mathbf{x}+b > 0 \\
+                                    0 & \text{altrimenti} \end{cases} \]
+        Stessa combinazione lineare di M2, seguita da una \alert{funzione a gradino}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La geometria: un iperpiano che separa lo spazio}
+  \begin{itemize}
+    \item L'equazione $\mathbf{w}^\top\mathbf{x}+b = 0$ definisce un \alert{iperpiano} (una
+          retta, in 2 dimensioni) nello spazio delle feature.
+    \item La LTU classifica in base a \alert{da che parte} dell'iperpiano cade un punto: un
+          lato è la classe 1, l'altro la classe 0.
+    \item $\mathbf{w}$ è il vettore \alert{perpendicolare} all'iperpiano: la direzione lungo
+          cui $z$ cresce più rapidamente.
+    \item Imparare una LTU significa trovare l'iperpiano (cioè $\mathbf{w}$ e $b$) che separa
+          al meglio le due classi nei dati di training.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La funzione a gradino}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item La funzione a gradino (\emph{step function}) trasforma $z$ in una decisione
+              netta: 0 oppure 1, senza vie di mezzo.
+        \item Diversa dalla regressione lineare (M2), dove l'output era $z$ stesso, un
+              numero continuo.
+        \item Anche diversa dalla \emph{sigmoide} (che vedremo con la regressione logistica e
+              in M9): la gradino non ha un output ``probabilità'', solo 0 o 1.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Perché iniziare dalla gradino}
+        \footnotesize È la versione più semplice e storicamente la prima (Rosenblatt, 1957).
+        Il Perceptron nasce così. I suoi limiti (Parte 4) motivano le alternative più
+        moderne usate oggi.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: una LTU a mano}
+\begin{lstlisting}
+import numpy as np
+
+def ltu(x, w, b):
+    z = x @ w + b
+    return 1 if z > 0 else 0
+
+# esempio: 2 feature, pesi e bias scelti a mano
+w = np.array([0.8, -0.5]); b = 0.1
+x1 = np.array([2.0, 1.0])
+print("Predizione:", ltu(x1, w, b))
+\end{lstlisting}
+  \begin{itemize}\small
+    \item La LTU non ``impara'' da sola in questo codice: $\mathbf{w}$ e $b$ sono fissati a
+          mano.
+    \item Nella Parte 3: la \alert{regola del Perceptron} per trovare $\mathbf{w}$ e $b$
+          automaticamente dai dati.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{Il Perceptron: come si impara}
+\section{Parte 3 — Il Perceptron}
+
+\begin{frame}{La regola di apprendimento del Perceptron}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item Si parte da pesi casuali (o a zero) e si aggiornano \alert{un esempio alla
+              volta}.
+        \item Se la LTU classifica \alert{correttamente}: nessun aggiornamento.
+        \item Se \alert{sbaglia}: si spostano i pesi nella direzione che avrebbe reso quella
+              predizione corretta.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{block}{Regola di aggiornamento}
+        \footnotesize
+        \[ \mathbf{w} \leftarrow \mathbf{w} + \eta\,(y-\hat y)\,\mathbf{x}, \qquad
+           b \leftarrow b + \eta\,(y-\hat y) \]
+        $\eta$ è il learning rate (M3); $(y-\hat y)$ vale $0$ se la predizione è corretta,
+        altrimenti $\pm 1$.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Convergenza: il caso didattico separabile}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item Due gruppi di punti chiaramente separabili (come Iris Setosa vs resto).
+        \item Il \alert{teorema di convergenza del Perceptron}: se i dati sono linearmente
+              separabili, la regola di apprendimento trova \emph{sempre} un iperpiano che li
+              separa perfettamente, in un numero finito di passi.
+        \item Nel nostro esempio: accuratezza $=1.00$, gli errori di training scendono a 0.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_toy_separable.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: il Perceptron di scikit-learn}
+\begin{lstlisting}
+from sklearn.linear_model import Perceptron
+
+perc = Perceptron(max_iter=1000, random_state=42, tol=1e-3)
+perc.fit(X_train_s, y_train)
+print("Accuracy test:", perc.score(X_test_s, y_test))
+print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Stessa API di \texttt{LinearRegression}/\texttt{Ridge} (M2, M4): \texttt{fit},
+          \texttt{predict}, ora anche \texttt{score} (accuratezza per la classificazione).
+    \item \texttt{coef\_} e \texttt{intercept\_} sono $\mathbf{w}$ e $b$ imparati dalla
+          regola della slide precedente.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{I limiti del Perceptron}
+\section{Parte 4 — I limiti}
+
+\begin{frame}{Cosa succede se i dati non sono separabili}
+  \begin{itemize}
+    \item Il teorema di convergenza (Parte 3) ha una condizione cruciale: i dati devono
+          essere \alert{linearmente separabili}.
+    \item Se non lo sono, il Perceptron \alert{non converge mai}: continua ad aggiornare i
+          pesi all'infinito, oscillando fra soluzioni imperfette.
+    \item Domanda naturale: quanto è comune, nella pratica, avere dati perfettamente
+          separabili? Nella Parte 5 lo verificheremo su un caso reale.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{XOR: il problema classico}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item L'esempio storico (Minsky \& Papert, 1969): la funzione logica \alert{XOR}
+              (``o l'uno o l'altro, ma non entrambi'').
+        \item Quattro punti, due classi: nessuna retta nel piano riesce a separarli.
+        \item Il Perceptron, allenato su questo problema, resta bloccato attorno al 50--60\%
+              di accuratezza --- non fa meglio di una scelta quasi casuale.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_xor_limit.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Perché serve un Multi-Layer Perceptron}
+  \begin{itemize}
+    \item La scoperta di Minsky e Papert ``congelò'' la ricerca sulle reti neurali per anni:
+          un singolo Perceptron è strutturalmente limitato ai problemi linearmente separabili.
+    \item Soluzione: \alert{impilare più LTU} in \alert{strati} (un Multi-Layer Perceptron,
+          MLP) --- ogni strato trasforma lo spazio delle feature, rendendo separabile ciò che
+          non lo era.
+    \item Un MLP con anche un solo strato nascosto può risolvere XOR e, in generale,
+          approssimare confini di decisione molto più complessi di una retta.
+    \item Questo è esattamente l'argomento di \alert{M9}: MLP e backpropagation.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Laboratorio: permea la barriera emato-encefalica?}
+\section{Parte 5 — Laboratorio}
+
+\begin{frame}{I descrittori per la permeabilità BBB}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Regola empirica nota in farmacologia (analoga a Lipinski, M1): le molecole che
+              attraversano la BBB tendono ad avere \alert{TPSA bassa} (poco polari) e
+              \alert{MolLogP moderato-alto} (abbastanza lipofile da attraversare le
+              membrane).
+        \item Stessi descrittori RDKit di M1/M2: \texttt{MolLogP}, \texttt{TPSA},
+              \texttt{MolWt}, \texttt{NumHDonors}, \texttt{NumHAcceptors},
+              \texttt{NumRotatableBonds}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_bbb_scatter.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il Perceptron su dati reali: un risultato onesto}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item Con solo 2 descrittori (MolLogP, TPSA): accuratezza sul test $\approx 0.57$
+              --- poco meglio del caso.
+        \item A differenza del caso didattico (Parte 3), qui le due classi si
+              \alert{sovrappongono} visibilmente: la biologia reale non segue una regola
+              lineare netta.
+        \item Coerente con la Parte 4: dati non separabili $\to$ il Perceptron non converge,
+              gli errori di training non scendono a 0.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_perceptron_boundary.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Convergenza a confronto: didattico vs reale}
+  \centering
+  \includegraphics[width=0.95\textwidth]{img/fig_perceptron_convergence.png}\\[0.4em]
+  {\small Stesso algoritmo, stessa regola di aggiornamento --- la differenza è tutta nei
+  dati: separabili a sinistra, non separabili a destra.}
+\end{frame}
+
+\begin{frame}{Più descrittori aiutano, ma non abbastanza}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item Con tutti e 6 i descrittori: accuratezza sale da $0.57$ a $\approx 0.67$ ---
+              un miglioramento reale, ma lontano dalla perfezione.
+        \item Una \texttt{LogisticRegression} sugli stessi 6 descrittori ottiene
+              un'accuratezza simile ($\approx 0.65$): il problema non è l'algoritmo lineare
+              scelto, è che il confine \emph{vero} fra le classi non è una retta/iperpiano.
+        \item Messaggio della Parte 4, confermato sui dati: per superare questo limite serve
+              un modello \alert{non lineare} --- l'MLP di M9.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_accuracy_comparison.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La matrice di confusione: dove sbaglia il modello}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item La matrice di confusione mostra i quattro esiti possibili: veri positivi, veri
+              negativi, falsi positivi, falsi negativi.
+        \item Il Perceptron a 6 descrittori tende a classificare \alert{troppe} molecole come
+              ``permea'' --- più falsi positivi che falsi negativi.
+        \item Implicazione pratica: se l'obiettivo fosse la sicurezza (evitare che una
+              sostanza tossica raggiunga il cervello), questo tipo di errore sarebbe il più
+              costoso da correggere.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=0.85\textwidth]{img/fig_confusion_matrix.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 6}{Sintesi}
+\section{Parte 6 — Sintesi}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M8\_perceptron\_bbbp.ipynb}}
+    Tre parti, dal caso didattico al caso reale.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{A --- la LTU e il Perceptron a mano}
+      \begin{enumerate}\small
+        \item LTU con pesi fissati
+        \item regola di apprendimento del Perceptron
+        \item caso didattico separabile
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{B --- BBBP reale}
+      \begin{enumerate}\small
+        \item descrittori RDKit e scatter TPSA/LogP
+        \item Perceptron 2 vs 6 descrittori
+        \item confronto con LogisticRegression, XOR
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \smallcite{Esercizi: altri descrittori (fingerprint di M1), regola del Perceptron con margine, confronto con SVM lineare.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item La \alert{classificazione} predice una categoria, non un numero: stessi
+          ingredienti della regressione (feature, costo, ottimizzazione), problema diverso.
+    \item La \alert{LTU} calcola una combinazione lineare e applica una soglia: geometricamente,
+          un iperpiano che separa lo spazio delle feature.
+    \item Il \alert{Perceptron} impara $\mathbf{w}$ e $b$ correggendo i pesi un esempio alla
+          volta; converge \emph{sempre} se i dati sono linearmente separabili.
+    \item Se i dati \alert{non} sono separabili (XOR, e spesso i dati reali), il Perceptron
+          non converge: serve un modello non lineare (MLP, M9).
+    \item Su BBBP reale: più descrittori aiutano ($0.57\to0.67$), ma un modello lineare resta
+          limitato --- un risultato onesto, non un fallimento del metodo.
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~10 (\emph{Introduction to Artificial Neural Networks}): LTU, Perceptron,
+              limiti e teorema di convergenza, transizione all'MLP.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M9 --- MLP e backpropagation \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}

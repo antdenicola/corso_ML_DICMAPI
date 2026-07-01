@@ -76,21 +76,25 @@ Al termine del corso lo studente sarà in grado di:
 2. Spiegare la progressione dei metodi di ottimizzazione — Normal Equation, discesa del
    gradiente analitica, differenziazione automatica, optimizer, mini-batch — e
    riconoscerne l'analogia con il fitting di parametri di un force field.
-3. Descrivere l'architettura di un perceptron, di un MLP e il meccanismo della
+3. Spiegare il funzionamento di alberi di decisione, Random Forest e PCA come alternative
+   non lineari e non parametriche ai modelli lineari, e la loro interpretabilità
+   (feature importance, varianza spiegata).
+4. Descrivere l'architettura di un perceptron, di un MLP e il meccanismo della
    backpropagation, e i principi di una graph neural network.
 
 **Capacità applicative**
 
-4. Costruire descrittori molecolari (fingerprint, descrittori fisico-chimici) e feature
+5. Costruire descrittori molecolari (fingerprint, descrittori fisico-chimici) e feature
    di materiali a partire da strutture (SMILES, file cristallografici) con RDKit/matminer.
-5. Addestrare, validare e confrontare modelli QSPR/QSAR con `scikit-learn` e reti neurali
-   con Keras/TF2, controllando overfitting tramite regolarizzazione e cross-validation.
-6. Riconoscere fasi/microstrutture da immagini (micrografie, diffrattogrammi) con una DNN
+6. Addestrare, validare e confrontare modelli QSPR/QSAR con `scikit-learn` (lineari, alberi,
+   Random Forest) e reti neurali con Keras/TF2, controllando overfitting tramite
+   regolarizzazione e cross-validation.
+7. Riconoscere fasi/microstrutture da immagini (micrografie, diffrattogrammi) con una DNN
    e classificare sistemi cristallini con softmax multi-classe.
 
 **Autonomia di giudizio e collegamento alla fisica**
 
-7. Valutare criticamente affidabilità, dominio di validità e incertezza di un modello
+8. Valutare criticamente affidabilità, dominio di validità e incertezza di un modello
    data-driven, confrontandone le predizioni con il risultato di una simulazione fisica
    (caso FreeSolv / Lipophilicity).
 
@@ -107,11 +111,14 @@ Ogni modulo parte dall'esempio canonico del libro e lo trasforma in un caso dei 
 | M2 | Regressione lineare e Normal Equation | Regressione lineare / Normal Equation | **QSPR**: predire Tg di un polimero, densità, energia coesiva da descrittori | matminer, QM9 |
 | M3 | Discesa del gradiente | GD manuale → autodiff → optimizer → mini-batch | Fitting di un modello di proprietà; analogia col fitting di parametri di force field / potenziale coarse-grained | QM9, dati MD forniti |
 | M4 | Validazione, overfitting, regolarizzazione | Train/test, cross-validation, regolarizzazione | Controllo del dominio di validità di un modello QSPR; ridge/lasso su descrittori correlati | dataset M2 |
-| M5 | Classificazione lineare: LTU e Perceptron | Perceptron / LTU su Iris | Classificazione binaria: **permea / non permea** membrana; fase stabile/metastabile | MoleculeNet **BBBP**, dati nanoplastiche-membrana |
-| M6 | MLP e backpropagation | MLP / backpropagation | Regressione di proprietà; predire **log P** o altezza di una barriera (PMF) | MoleculeNet **Lipophilicity**, **FreeSolv** |
-| M7 | Deep learning con Keras/TF2: immagini | DNN su MNIST | Classificazione da immagini: micrografie **SEM**, diffrattogrammi, snapshot di membrana per fase lipidica | dataset microstrutture/diffrazione |
-| M8 | Softmax multi-classe | Softmax multi-classe | Classificare **sistema cristallino / gruppo spaziale**, tipo di polimero | Materials Project (`pymatgen`) |
-| M9 | Modulo avanzato: Graph Neural Network | — (oltre il libro) | Molecole e cristalli come **grafi**; proprietà quantomeccaniche | QM9, OC20 |
+| M5 | Alberi di decisione | Decision Trees (classificazione e regressione) | Regole interpretabili di permeabilità BBB; regressione ad albero di $\Delta G_{hyd}$, confronto con OLS/Ridge/Lasso | **BBBP**, **FreeSolv** (dataset già in uso) |
+| M6 | Random Forest e metodi ensemble | Bagging, Random Forest, feature importance, cenni AdaBoost/Gradient Boosting | Salto di accuratezza sulla classificazione BBB rispetto al Perceptron; feature importance come lente robusta sui descrittori correlati (filo M1/M4) | **BBBP**, **FreeSolv** |
+| M7 | PCA e riduzione della dimensionalità | PCA (proiezione, SVD, varianza spiegata) | Visualizzazione 2D dei fingerprint ECFP e dei descrittori fisico-chimici; quantificare la ridondanza fra descrittori correlati (filo M1/M4) | fingerprint M1, **BBBP**, **FreeSolv** |
+| M8 | Classificazione lineare: LTU e Perceptron | Perceptron / LTU su Iris | Classificazione binaria: **permea / non permea** membrana; fase stabile/metastabile | MoleculeNet **BBBP**, dati nanoplastiche-membrana |
+| M9 | MLP e backpropagation | MLP / backpropagation | Regressione di proprietà; predire **log P** o altezza di una barriera (PMF) | MoleculeNet **Lipophilicity**, **FreeSolv** |
+| M10 | Deep learning con Keras/TF2: immagini | DNN su MNIST | Classificazione da immagini: micrografie **SEM**, diffrattogrammi, snapshot di membrana per fase lipidica | dataset microstrutture/diffrazione |
+| M11 | Softmax multi-classe | Softmax multi-classe | Classificare **sistema cristallino / gruppo spaziale**, tipo di polimero | Materials Project (`pymatgen`) |
+| M12 | Modulo avanzato: Graph Neural Network | — (oltre il libro) | Molecole e cristalli come **grafi**; proprietà quantomeccaniche | QM9, OC20 |
 
 ### Tema ricorrente — *stesso osservabile, due angoli*
 
@@ -119,13 +126,18 @@ I dataset **FreeSolv** e **Lipophilicity** ritornano in più moduli: l'energia l
 idratazione e il coefficiente di partizione acqua/ottanolo sono calcolabili sia con un
 workflow di **free energy** (simulazione Martini + umbrella sampling) sia predicibili con
 un modello ML addestrato sui dati. Il confronto fra i due approcci — costo, accuratezza,
-trasferibilità — è il filo che unisce M3, M6 e M9.
+trasferibilità — è il filo che unisce M3, M9 e M12.
 
 ---
 
 ## 6. Distribuzione delle ore
 
-48 ore totali = **32 di lezione** + **16 di laboratorio** (notebook guidati).
+Il monte-ore formale per 6 CFU è di 48 ore (32 lezione + 16 laboratorio). Con l'aggiunta
+di Alberi di decisione, Random Forest e PCA, il totale nominale dei dodici moduli supera
+questa soglia (~59-60h). **Scelta didattica:** il sillabo elenca tutti i moduli per intero;
+il ritmo effettivo con cui si passa da un argomento al successivo è calibrato in aula dal
+docente in base alla risposta della classe, non tagliato a priori. Le ore in tabella sono
+quindi un budget indicativo per modulo, non un vincolo rigido.
 
 | Modulo | Lezione (h) | Laboratorio (h) | Totale |
 |---|:--:|:--:|:--:|
@@ -134,16 +146,20 @@ trasferibilità — è il filo che unisce M3, M6 e M9.
 | M2 — Regressione lineare / Normal Equation | 3 | 2 | 5 |
 | M3 — Discesa del gradiente | 4 | 2 | 6 |
 | M4 — Validazione e overfitting | 2 | 1 | 3 |
-| M5 — Classificazione lineare (LTU/Perceptron) | 3 | 1 | 4 |
-| M6 — MLP e backpropagation | 4 | 2 | 6 |
-| M7 — Deep learning su immagini (Keras/TF2) | 4 | 2 | 6 |
-| M8 — Softmax multi-classe | 3 | 1 | 4 |
-| M9 — Graph Neural Network (avanzato) | 4 | 2 | 6 |
+| M5 — Alberi di decisione | 3 | 1 | 4 |
+| M6 — Random Forest ed ensemble | 3 | 1 | 4 |
+| M7 — PCA e riduzione della dimensionalità | 3 | 1 | 4 |
+| M8 — Classificazione lineare (LTU/Perceptron) | 3 | 1 | 4 |
+| M9 — MLP e backpropagation | 4 | 2 | 6 |
+| M10 — Deep learning su immagini (Keras/TF2) | 4 | 2 | 6 |
+| M11 — Softmax multi-classe | 3 | 1 | 4 |
+| M12 — Graph Neural Network (avanzato) | 4 | 2 | 6 |
 | Progetto finale (kick-off + tutoraggio) | 0 | 1 | 1 |
-| **Totale** | **32** | **16** | **48** |
+| **Totale nominale** | **41** | **19** | **60** |
 
 Il carico complessivo per 6 CFU (≈150 ore studente) si completa con lo studio individuale
-e lo sviluppo del progetto (≈100 ore di lavoro autonomo).
+e lo sviluppo del progetto (≈100 ore di lavoro autonomo), a prescindere da quante ore
+frontali effettive assorbe ciascun modulo.
 
 ---
 
@@ -159,12 +175,18 @@ TF1→TF2 dove pertinente.
   `Lab3_ESOL_pipeline_ML.ipynb`.)*
 - **Lab 4 (M4):** cross-validation, ridge/lasso e curve di apprendimento su descrittori
   correlati.
-- **Lab 5 (M5):** classificazione permea/non-permea membrana con Perceptron su BBBP.
-- **Lab 6 (M6):** MLP in Keras per regressione di log P / FreeSolv; confronto col valore
+- **Lab 5 (M5):** alberi di decisione per classificazione (BBBP) e regressione (FreeSolv);
+  confronto con OLS/Ridge/Lasso di M2/M4.
+- **Lab 6 (M6):** Random Forest, OOB evaluation e feature importance su BBBP/FreeSolv;
+  confronto di accuratezza col Perceptron di M8.
+- **Lab 7 (M7):** PCA sui fingerprint ECFP di M1 e sui descrittori fisico-chimici;
+  visualizzazione 2D, varianza spiegata.
+- **Lab 8 (M8):** classificazione permea/non-permea membrana con Perceptron su BBBP.
+- **Lab 9 (M9):** MLP in Keras per regressione di log P / FreeSolv; confronto col valore
   da simulazione.
-- **Lab 7 (M7):** DNN convoluzionale per classificare micrografie SEM / diffrattogrammi.
-- **Lab 8 (M8):** softmax per il sistema cristallino con feature da `pymatgen`.
-- **Lab 9 (M9):** GNN su grafi molecolari per una proprietà quantomeccanica di QM9.
+- **Lab 10 (M10):** DNN convoluzionale per classificare micrografie SEM / diffrattogrammi.
+- **Lab 11 (M11):** softmax per il sistema cristallino con feature da `pymatgen`.
+- **Lab 12 (M12):** GNN su grafi molecolari per una proprietà quantomeccanica di QM9.
   *(Base: `Lab6_GNN_molecole.ipynb`.)*
 
 ---

@@ -16,3 +16,11 @@
 # Jupyter
 .ipynb_checkpoints/
 __pycache__/
+
+# Guide del relatore: solo per il docente, non da distribuire agli studenti
+02_slides/**/guida_relatore_*.tex
+02_slides/**/guida_relatore_*.pdf
+
+# Cartelle non necessarie per gli studenti (esami/progetti riservati, note interne)
+04_esami_progetti/
+05_note_markdown/

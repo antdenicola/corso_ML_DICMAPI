@@ -1,7 +1,7 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 
 % ---------------------------------------------------------------
-%  MaterIA Molecolare — Modulo M2: Regressione lineare e Normal Equation
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M2: Regressione lineare e Normal Equation
 %  Versione estesa con separatori di parte (stile M0/M1)
 %  Docente: Antonio De Nicola (antonio.denicola@unina.it)
 % ---------------------------------------------------------------
@@ -55,10 +55,19 @@
   {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
   \vspace{0.35em}%
 }
-% footline: solo il numero di pagina, piccolo e discreto
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
 \setbeamertemplate{footline}{%
-  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
-  \vspace*{0.3cm}}
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
 
 % blocchi: niente riquadro pieno colorato — solo un'intestazione in
 % grassetto colorato seguita dal testo
@@ -95,7 +104,7 @@
   numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
 \lstset{style=py}
 
-\title{\textbf{MaterIA Molecolare}}
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
 \subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
 \normalsize Modulo M2 --- Regressione lineare e Normal Equation}
 \author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
@@ -239,8 +248,9 @@
         \item \alert{Residuo} di un punto: $r_i = y_i - \hat y_i$.
         \item Misura globale dell'errore: \alert{errore quadratico medio} (MSE)
           \[ J(\boldsymbol\theta)=\frac{1}{n}\sum_{i=1}^{n}\big(y_i-\boldsymbol\theta^\top\mathbf{x}_{b,i}\big)^2 \]
-        \item \alert{Al quadrato}: penalizza gli errori grandi, è liscia e ha un \emph{solo}
-              minimo (funzione convessa).
+        \item \alert{Al quadrato}: è \alert{continua e derivabile ovunque} (nessuno
+              ``spigolo'', a differenza del valore assoluto) ed è convessa: ha un
+              \emph{solo} minimo, globale.
         \item Addestrare = trovare $\boldsymbol\theta$ che minimizza $J$.
       \end{itemize}
     \end{column}
@@ -292,20 +302,101 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Derivazione esplicita della Normal Equation}
-  Scriviamo l'MSE in forma matriciale e annulliamo il gradiente:
-  \begin{align*}
-    J(\boldsymbol\theta) &= \tfrac{1}{n}\,\lVert X_b\boldsymbol\theta-\mathbf{y}\rVert^2
-      = \tfrac{1}{n}\,(X_b\boldsymbol\theta-\mathbf{y})^\top(X_b\boldsymbol\theta-\mathbf{y})\\[0.2em]
-    \nabla_{\boldsymbol\theta} J &= \tfrac{2}{n}\,X_b^\top(X_b\boldsymbol\theta-\mathbf{y})
-      \;\;\stackrel{!}{=}\;0\\[0.2em]
-    &\Rightarrow\quad X_b^\top X_b\,\boldsymbol\theta = X_b^\top\mathbf{y}
-      \quad\Rightarrow\quad \boxed{\;\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf{y}\;}
-  \end{align*}
+\begin{frame}{Perché il prodotto matriciale è lo stesso prodotto scalare, $n$ volte}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \textbf{Una molecola:} prodotto scalare
+      \[ \hat y_i=\boldsymbol\theta^\top\mathbf x_{b,i}
+         =\theta_0\!\cdot\!1+\theta_1x_{i,1}+\dots+\theta_dx_{i,d} \]
+      \textbf{Tutte le $n$ molecole:} $X_b$ ha \alert{una riga per molecola} --- la riga
+      $i$ \emph{è} $\mathbf x_{b,i}^\top$. Il prodotto matrice-vettore è \emph{definito}
+      come il vettore dei prodotti scalari riga-per-riga:
+      \[
+        X_b\boldsymbol\theta=
+        \begin{pmatrix}\text{--}\mathbf x_{b,1}^\top\text{--}\\
+                        \text{--}\mathbf x_{b,2}^\top\text{--}\\ \vdots\\
+                        \text{--}\mathbf x_{b,n}^\top\text{--}\end{pmatrix}
+        \!\boldsymbol\theta
+        =\begin{pmatrix}\mathbf x_{b,1}^\top\boldsymbol\theta\\ \mathbf x_{b,2}^\top\boldsymbol\theta\\ \vdots\\ \mathbf x_{b,n}^\top\boldsymbol\theta\end{pmatrix}
+        =\begin{pmatrix}\hat y_1\\ \hat y_2\\ \vdots\\ \hat y_n\end{pmatrix}
+      \]
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}\small
+        \item \alert{Non è un'operazione diversa}: è la \emph{stessa} operazione (un
+              prodotto scalare) eseguita $n$ volte, una per molecola, e impilata in un
+              vettore.
+        \item Passare da 1 a $n$ molecole non cambia la matematica, solo quante volte la
+              si ripete --- per questo la Normal Equation, scritta una volta in forma
+              matriciale, vale automaticamente per qualunque $n$.
+        \item Nella slide seguente: gli stessi numeri, questa volta scritti per esteso su
+              8 molecole vere.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La Normal Equation in forma matriciale: un esempio numerico}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      Gli 8 alcoli: $X_b$ (colonna $x_0{=}1$ + n.\ atomi C) e $\mathbf y$ (ebollizione,
+      $^\circ$C):
+      \[
+        X_b=\begin{bmatrix}1&1\\1&2\\1&3\\1&4\\1&5\\1&6\\1&7\\1&8\end{bmatrix}
+        \quad
+        \mathbf y=\begin{bmatrix}64.7\\78.4\\97.0\\117.7\\138.0\\157.0\\176.0\\195.0\end{bmatrix}
+      \]
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \[
+        X_b^\top X_b=\begin{bmatrix}8&36\\36&204\end{bmatrix}
+        \qquad
+        X_b^\top\mathbf y=\begin{bmatrix}1023.8\\5407.3\end{bmatrix}
+      \]
+      \[
+        \boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf y
+        =\begin{bmatrix}42.24\\19.05\end{bmatrix}
+      \]
+    \end{column}
+  \end{columns}
   \begin{itemize}\small
-    \item Poiché $J$ è \alert{convessa}, il punto a gradiente nullo è il \alert{minimo globale}.
-    \item La condizione $X_b^\top(X_b\boldsymbol\theta-\mathbf{y})=0$ è la
-          \alert{perpendicolarità} dei residui (slide geometrica).
+    \item $X_b^\top X_b$ è \alert{sempre $(d{+}1)\times(d{+}1)$}: qui $2\times2$ (1 sola
+          feature) --- \emph{non} cresce con il numero $n$ di molecole.
+    \item Ogni voce è una somma su tutte le molecole: $8=n$, $36=\sum_i x_i$,
+          $204=\sum_i x_i^2$, $1023.8=\sum_i y_i$, $5407.3=\sum_i x_iy_i$.
+    \item Stessi $\theta_0=42.24$, $\theta_1=19.05$ delle slide di codice: qui si vede
+          \emph{da dove} escono, numero per numero.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Derivazione della Normal Equation, passo per passo}
+  Espandiamo l'MSE come somma di tre pezzi, poi deriviamo termine a termine:
+  \begin{align*}
+    J(\boldsymbol\theta) &= \tfrac1n(X_b\boldsymbol\theta-\mathbf y)^\top(X_b\boldsymbol\theta-\mathbf y)\\[0.15em]
+    &= \tfrac1n\Big(\underbrace{\boldsymbol\theta^\top X_b^\top X_b\,\boldsymbol\theta}_{\text{quadratico}}
+       \;-\;\underbrace{2\,\boldsymbol\theta^\top X_b^\top\mathbf y}_{\text{lineare}}
+       \;+\;\underbrace{\mathbf y^\top\mathbf y}_{\text{costante}}\Big)
+  \end{align*}
+  Due regole di derivazione vettoriale (analoghe a $\tfrac{d}{dx}(ax^2)=2ax$ e
+  $\tfrac{d}{dx}(bx)=b$ nel caso scalare):
+  \[
+    \nabla_{\boldsymbol\theta}(\boldsymbol\theta^\top A\,\boldsymbol\theta)=2A\boldsymbol\theta
+    \;\;(A\text{ simmetrica}) \qquad
+    \nabla_{\boldsymbol\theta}(\mathbf b^\top\boldsymbol\theta)=\mathbf b
+  \]
+  Con $A=X_b^\top X_b$, $\mathbf b=X_b^\top\mathbf y$, e annullando il gradiente:
+  \[
+    \nabla_{\boldsymbol\theta}J=\tfrac2n\big(X_b^\top X_b\,\boldsymbol\theta-X_b^\top\mathbf y\big)\stackrel{!}{=}0
+    \;\;\Longrightarrow\;\;
+    \boxed{\;\boldsymbol\theta=(X_b^\top X_b)^{-1}X_b^\top\mathbf y\;}
+  \]
+  \begin{itemize}\small
+    \item $J$ è \alert{convessa}: il punto a gradiente nullo è il minimo \alert{globale}.
+    \item $X_b^\top(X_b\boldsymbol\theta-\mathbf y)=0$ è la stessa
+          \alert{perpendicolarità} dei residui vista nella slide geometrica.
   \end{itemize}
 \end{frame}
 

@@ -1,0 +1,489 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M6: Random Forest e metodi ensemble
+%  Stile di casa: parti con separatori, teoria + codice, laboratorio BBBP + FreeSolv
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
+\setbeamertemplate{footline}{%
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M6 --- Random Forest e metodi ensemble}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 7 \;\textbar\; Quando tanti alberi mediocri battono un albero bravo}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] \textbf{L'idea}: la saggezza della folla
+        \item[\textbf{2.}] \textbf{Random Forest}: bagging più un tocco di casualità
+        \item[\textbf{3.}] \textbf{Out-of-Bag}: una valutazione gratuita
+        \item[\textbf{4.}] \textbf{Risultati reali} \hfill\smallcite{BBBP e FreeSolv}
+        \item[\textbf{5.}] \textbf{Oltre Random Forest} e sintesi
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Il filo di M1--M5 $\to$ M6}
+        \footnotesize In M5 abbiamo scoperto che un \emph{singolo} albero è instabile:
+        piccoli cambiamenti nei dati lo cambiano radicalmente, e non batte i modelli
+        lineari. Oggi chiediamo: cosa succede se, invece di un solo albero, ne
+        costruiamo \emph{centinaia} e li mettiamo d'accordo?
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{L'idea: la saggezza della folla}
+\section{Parte 1 --- L'idea}
+
+\begin{frame}{Perché mediare tanti alberi instabili}
+  \begin{itemize}
+    \item In M5: un singolo albero cambia \alert{struttura} con piccole variazioni dei
+          dati (due ricampionamenti bootstrap davano confini diversi).
+    \item Un singolo albero dà anche una \alert{feature importance} instabile: tutto o
+          niente su una sola feature, a seconda di quale split viene scelto per primo.
+    \item Idea centrale di oggi: l'instabilità di un singolo albero non è (solo) un
+          difetto --- è una \alert{risorsa}, se costruiamo \emph{molti} alberi diversi e
+          ne mediamo le predizioni.
+    \item Intuizione della ``saggezza della folla'': tante stime rumorose e indipendenti,
+          mediate insieme, danno una stima più \alert{precisa} di ciascuna singola stima.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Bagging: bootstrap + aggregazione}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\small
+        \item \alert{Bootstrap}: si estraggono $B$ campioni dal training set, ciascuno
+              della stessa dimensione ma \emph{con ripetizione} (alcuni esempi ripetuti,
+              altri assenti).
+        \item Si addestra un albero \emph{non regolarizzato} su ciascun campione: $B$
+              alberi diversi, ciascuno un po' ``sbagliato'' a modo suo.
+        \item \alert{Aggregazione}: la predizione finale è il voto di maggioranza
+              (classificazione) o la media (regressione) dei $B$ alberi.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{In formule}
+        \footnotesize
+        Classificazione: $\hat y = \mathrm{moda}\{h_1(x),\dots,h_B(x)\}$\\[0.4em]
+        Regressione: $\hat y = \frac{1}{B}\sum_{b=1}^{B} h_b(x)$\\[0.6em]
+        Se gli errori dei singoli alberi fossero indipendenti, la varianza della media
+        scenderebbe come $\sigma^2/B$ --- in pratica gli alberi sono correlati (stessi
+        dati), quindi il guadagno è reale ma minore di $1/B$.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Su dati reali: un albero bootstrap vs 200 alberi mediati}
+  \centering
+  \includegraphics[width=0.92\textwidth]{img/fig_bagging_boundary.png}
+  \begin{itemize}\small
+    \item Un solo albero bootstrap (sinistra) ha un confine irregolare, dipendente da
+          \emph{quale} campionamento è capitato.
+    \item La media di 200 alberi (destra) ha un confine più \alert{regolare} --- le
+          idiosincrasie dei singoli alberi si compensano a vicenda.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{Random Forest: bagging più un tocco di casualità}
+\section{Parte 2 --- Random Forest}
+
+\begin{frame}{Cosa aggiunge la Random Forest al bagging}
+  \begin{itemize}
+    \item Il bagging da solo ha un limite: se una feature è molto informativa,
+          \alert{quasi tutti} gli alberi la scelgono per lo split alla radice --- gli
+          alberi restano \emph{simili} fra loro (correlati), e la media guadagna meno.
+    \item Random Forest aggiunge un secondo livello di casualità: a \alert{ogni} split,
+          l'algoritmo considera solo un sottoinsieme casuale di
+          \texttt{max\_features} feature (non tutte), e sceglie il migliore split fra
+          quelle.
+    \item Risultato: alberi più \alert{diversi} fra loro (decorrelati) --- una folla di
+          pareri davvero indipendenti vale più di una folla di pareri quasi identici.
+  \end{itemize}
+  \begin{center}\color{matblue}\itshape
+    Random Forest = Bagging di alberi + selezione casuale delle feature a ogni split.
+  \end{center}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: \texttt{RandomForestClassifier}}
+\begin{lstlisting}
+from sklearn.ensemble import RandomForestClassifier
+
+rf = RandomForestClassifier(
+    n_estimators=300,     # quanti alberi
+    max_features="sqrt",  # feature candidate a ogni split (default class.)
+    oob_score=True,       # valutazione gratuita, Parte 3
+    random_state=42)
+rf.fit(X_train, y_train)
+rf.predict(X_test)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Stessa API di \texttt{DecisionTreeClassifier} (M5): \texttt{fit},
+          \texttt{predict} --- e anche qui nessuna standardizzazione necessaria.
+    \item \texttt{RandomForestRegressor} è l'analogo per la regressione (Parte 4).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Quante feature considerare a ogni split}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item \texttt{max\_features} piccolo: alberi più diversi (più casualità), ma
+              ciascuno vede meno informazione a ogni split.
+        \item \texttt{max\_features} grande (fino a tutte le feature): alberi più simili
+              al bagging puro, meno decorrelati.
+        \item Su BBBP (6 descrittori), \texttt{max\_features=1} dà il risultato
+              migliore in questo esperimento --- un compromesso da esplorare, non un
+              valore universale.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_rf_max_features.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{Out-of-Bag: una valutazione gratuita}
+\section{Parte 3 --- Out-of-Bag}
+
+\begin{frame}{L'idea Out-of-Bag (OOB)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Ogni albero della foresta è addestrato su un campione bootstrap: in media,
+              circa un terzo dei dati \alert{non} viene mai estratto per quell'albero.
+        \item Quei dati ``fuori sacco'' (\emph{out-of-bag}) non sono mai stati visti da
+              quell'albero --- si possono usare per valutarlo, gratis, senza un
+              validation set separato.
+        \item Per ogni esempio di training, si mediano le predizioni di tutti gli alberi
+              che \emph{non} lo hanno usato: il punteggio OOB è una stima onesta delle
+              prestazioni.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Perché $\approx$ un terzo}
+        \footnotesize
+        La probabilità che un esempio \emph{non} venga mai estratto in $n$ estrazioni
+        con ripetizione da $n$ elementi è $(1-\frac1n)^n$, che per $n$ grande tende a
+        \[ e^{-1}\approx 0.368 \]
+        --- da cui il classico ``un terzo dei dati resta fuori''.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{OOB e test convergono insieme}
+  \begin{itemize}\small
+    \item Con pochi alberi, sia il punteggio OOB sia l'accuratezza sul test sono
+          rumorosi e instabili.
+    \item Al crescere di \texttt{n\_estimators}, entrambi \alert{convergono} verso lo
+          stesso valore --- l'OOB è una stima affidabile, non serve un secondo split.
+    \item Utile in pratica: si può usare l'OOB per scegliere \texttt{n\_estimators} o
+          altri iperparametri, \alert{senza} sacrificare dati per un validation set.
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.75\textwidth]{img/fig_rf_oob_vs_ntrees.png}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{Risultati sul caso reale: BBBP e FreeSolv}
+\section{Parte 4 --- Risultati reali}
+
+\begin{frame}{Un solo split è di nuovo rumoroso}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Su un \emph{singolo} split train/test, la Random Forest (0.63) non sembra
+              battere l'albero singolo di M5 (0.63) --- un pareggio sospetto.
+        \item Ricordiamo la lezione di M4: un solo split, specie con un test set piccolo
+              ($\sim$123 molecole), è una stima \alert{rumorosa}.
+        \item Prima di concludere, serve una valutazione più robusta --- la
+              cross-validation.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_rf_accuracy_comparison.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Con la cross-validation, la foresta vince}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item 5-fold cross-validation (come in M4): Albero singolo $0.65\pm0.01$,
+              Random Forest $0.71\pm0.05$ --- ora il vantaggio della foresta è
+              \alert{chiaro e consistente} su tutti i fold.
+        \item La deviazione standard più alta della foresta riflette comunque la
+              variabilità reale di un dataset piccolo (489 molecole) --- non è sparita,
+              è solo più onestamente rappresentata su più fold.
+        \item Lezione doppia: la cross-validation non serve solo a stimare un modello,
+              serve anche a \alert{confrontare} modelli in modo equo.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_rf_accuracy_cv.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Feature importance: da instabile a stabile}
+  \centering
+  \includegraphics[width=0.95\textwidth]{img/fig_rf_feature_importance_compare.png}
+  \begin{itemize}\small
+    \item In M5, il singolo albero dava tutta l'importanza a \texttt{NumHDonors} (un
+          artefatto di un solo split).
+    \item La Random Forest, mediando su 500 alberi con feature diverse a ogni split,
+          restituisce un profilo \alert{molto più informativo}: TPSA, MolLogP e MolWt
+          contribuiscono tutti in modo sostanziale.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{FreeSolv: quanti alberi servono in regressione}
+  \centering
+  \includegraphics[width=0.78\textwidth]{img/fig_rf_regression_oob.png}\\[0.3em]
+  {\small Stesso pattern di BBBP: con pochi alberi la stima OOB è rumorosa e ottimistica
+  al contrario (parte da $R^2$ negativo); con abbastanza alberi, RMSE di test e OOB
+  $R^2$ si stabilizzano insieme.}
+\end{frame}
+
+\begin{frame}{FreeSolv: confronto finale}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item La Random Forest (RMSE 1.44) migliora sensibilmente sull'albero singolo di
+              M5 (RMSE 1.46) --- coerente con la lezione di oggi.
+        \item Si avvicina molto ai modelli lineari di M2/M4 (1.41--1.42), senza però
+              superarli su questo caso con solo 9 descrittori scelti a mano.
+        \item Come già in M5: con poche feature e un dataset di dimensioni moderate, il
+              vantaggio dei metodi non lineari resta contenuto.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_rf_regression_comparison.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Oltre Random Forest, e sintesi}
+\section{Parte 5 --- Sintesi}
+
+\begin{frame}{Altri ensemble, in breve}
+  \begin{itemize}
+    \item \alert{Bagging/Random Forest}: alberi costruiti \emph{in parallelo}, in modo
+          indipendente, poi mediati --- riduce soprattutto la \alert{varianza}.
+    \item \alert{AdaBoost}: alberi costruiti \emph{in sequenza}; ogni nuovo albero si
+          concentra sugli esempi che i precedenti hanno sbagliato di più (pesi
+          crescenti sugli errori).
+    \item \alert{Gradient Boosting}: alberi in sequenza, ma ognuno impara a predire il
+          \alert{residuo} (l'errore) del modello costruito finora --- riduce soprattutto
+          il \alert{bias}.
+    \item Famiglie complementari: bagging combatte la varianza (il problema di M5),
+          boosting combatte il bias --- entrambe superano spesso il singolo albero.
+  \end{itemize}
+  \smallcite{Non approfondite oggi per motivi di tempo: cenno teorico, esercizio
+  facoltativo nel notebook con \texttt{GradientBoostingClassifier}.}
+\end{frame}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M6\_random\_forest.ipynb}}
+    Due parti, sugli stessi dataset reali di M2/M4/M5.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{A --- classificazione (BBBP)}
+      \begin{enumerate}\small
+        \item bagging: un albero bootstrap vs la foresta
+        \item Random Forest, \texttt{max\_features}
+        \item OOB score al crescere di \texttt{n\_estimators}
+        \item confronto con M5 (split singolo e CV), feature importance
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{B --- regressione (FreeSolv)}
+      \begin{enumerate}\small
+        \item Random Forest Regressor, OOB $R^2$
+        \item confronto con l'albero di M5 e OLS/Ridge/Lasso (M2/M4)
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \smallcite{Esercizi: \texttt{GradientBoostingClassifier}, curva OOB al variare di
+  \texttt{max\_features}, permutation importance.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item Il \alert{bagging} addestra molti alberi su campioni bootstrap diversi e ne
+          media le predizioni --- riduce la varianza vista in M5.
+    \item \alert{Random Forest} aggiunge la selezione casuale delle feature a ogni
+          split: alberi più decorrelati, media più efficace.
+    \item L'\alert{Out-of-Bag score} è una valutazione gratuita, senza bisogno di un
+          validation set separato --- $\approx$ un terzo dei dati resta fuori da ogni
+          albero.
+    \item Un solo split può nascondere il vantaggio della foresta (lezione di M4,
+          confermata di nuovo oggi): la \alert{cross-validation} lo rivela con
+          chiarezza.
+    \item La feature importance mediata su molti alberi è molto più \alert{stabile e
+          informativa} di quella di un singolo albero.
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~7 (\emph{Ensemble Learning and Random Forests}): bagging, Random
+              Forest, OOB, feature importance, AdaBoost, Gradient Boosting.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M7 --- PCA e riduzione della dimensionalità \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}

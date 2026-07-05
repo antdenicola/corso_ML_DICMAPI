@@ -1,7 +1,7 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 
 % ---------------------------------------------------------------
-%  MaterIA Molecolare — Modulo M3: La discesa del gradiente
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M3: La discesa del gradiente
 %  Stile di casa: parti con separatori, teoria + codice, analogia force field
 %  Docente: Antonio De Nicola (antonio.denicola@unina.it)
 % ---------------------------------------------------------------
@@ -55,10 +55,19 @@
   {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
   \vspace{0.35em}%
 }
-% footline: solo il numero di pagina, piccolo e discreto
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
 \setbeamertemplate{footline}{%
-  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
-  \vspace*{0.3cm}}
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
 
 % blocchi: niente riquadro pieno colorato — solo un'intestazione in
 % grassetto colorato seguita dal testo
@@ -95,7 +104,7 @@
   numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
 \lstset{style=py}
 
-\title{\textbf{MaterIA Molecolare}}
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
 \subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
 \normalsize Modulo M3 --- La discesa del gradiente}
 \author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
@@ -414,7 +423,7 @@ sgd.predict(X_test_scaled)             # stesse prestazioni della Normal Equatio
   \begin{itemize}\small
     \item \texttt{SGDRegressor} minimizza l'MSE con discesa stocastica del gradiente.
     \item \texttt{learning\_rate="invscaling"}: $\eta$ \alert{decrescente} nel tempo.
-    \item In pratica si usa questo (o gli optimizer di Keras, M6); il loop a mano serve a
+    \item In pratica si usa questo (o gli optimizer di Keras, M9); il loop a mano serve a
           \emph{capire}.
   \end{itemize}
 \end{frame}

@@ -1,7 +1,7 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 
 % ---------------------------------------------------------------
-%  MaterIA Molecolare — Modulo M0: Introduzione (versione estesa)
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M0: Introduzione (versione estesa)
 %  Parte 1: introduzione GENERALE al machine learning
 %  Parte 2: ML per l'Ingegneria dei Materiali
 %  Parte 3: il corso
@@ -55,10 +55,19 @@
   {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
   \vspace{0.35em}%
 }
-% footline: solo il numero di pagina, piccolo e discreto
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
 \setbeamertemplate{footline}{%
-  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
-  \vspace*{0.3cm}}
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
 
 % blocchi: niente riquadro pieno colorato — solo un'intestazione in
 % grassetto colorato seguita dal testo, come nei sottotitoli del
@@ -88,7 +97,7 @@
   \vfill
 \end{frame}}}
 
-\title{\textbf{MaterIA Molecolare}}
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
 \subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
 \normalsize Modulo M0 --- Introduzione: dal machine learning ai materiali}
 \author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}

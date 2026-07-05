@@ -1,4 +1,4 @@
-# Sillabo — *MaterIA Molecolare: Machine Learning per l'Ingegneria dei Materiali*
+# Sillabo — *AI e Data Science per la Progettazione Molecolare dei Materiali: Machine Learning per l'Ingegneria dei Materiali*
 
 **Corso magistrale · 6 CFU · 48 ore frontali (32 lezione + 16 laboratorio)**
 Corso di Laurea Magistrale in Ingegneria dei Materiali
@@ -114,7 +114,7 @@ Ogni modulo parte dall'esempio canonico del libro e lo trasforma in un caso dei 
 | M5 | Alberi di decisione | Decision Trees (classificazione e regressione) | Regole interpretabili di permeabilità BBB; regressione ad albero di $\Delta G_{hyd}$, confronto con OLS/Ridge/Lasso | **BBBP**, **FreeSolv** (dataset già in uso) |
 | M6 | Random Forest e metodi ensemble | Bagging, Random Forest, feature importance, cenni AdaBoost/Gradient Boosting | Salto di accuratezza sulla classificazione BBB rispetto al Perceptron; feature importance come lente robusta sui descrittori correlati (filo M1/M4) | **BBBP**, **FreeSolv** |
 | M7 | PCA e riduzione della dimensionalità | PCA (proiezione, SVD, varianza spiegata) | Visualizzazione 2D dei fingerprint ECFP e dei descrittori fisico-chimici; quantificare la ridondanza fra descrittori correlati (filo M1/M4) | fingerprint M1, **BBBP**, **FreeSolv** |
-| M8 | Classificazione lineare: LTU e Perceptron | Perceptron / LTU su Iris | Classificazione binaria: **permea / non permea** membrana; fase stabile/metastabile | MoleculeNet **BBBP**, dati nanoplastiche-membrana |
+| M8 | Dal neurone artificiale al Perceptron | Perceptron / LTU su Iris | Concetto di rete neurale, funzioni di attivazione, classificazione binaria: **permea / non permea** membrana; fase stabile/metastabile | MoleculeNet **BBBP**, dati nanoplastiche-membrana |
 | M9 | MLP e backpropagation | MLP / backpropagation | Regressione di proprietà; predire **log P** o altezza di una barriera (PMF) | MoleculeNet **Lipophilicity**, **FreeSolv** |
 | M10 | Deep learning con Keras/TF2: immagini | DNN su MNIST | Classificazione da immagini: micrografie **SEM**, diffrattogrammi, snapshot di membrana per fase lipidica | dataset microstrutture/diffrazione |
 | M11 | Softmax multi-classe | Softmax multi-classe | Classificare **sistema cristallino / gruppo spaziale**, tipo di polimero | Materials Project (`pymatgen`) |
@@ -133,8 +133,9 @@ trasferibilità — è il filo che unisce M3, M9 e M12.
 ## 6. Distribuzione delle ore
 
 Il monte-ore formale per 6 CFU è di 48 ore (32 lezione + 16 laboratorio). Con l'aggiunta
-di Alberi di decisione, Random Forest e PCA, il totale nominale dei dodici moduli supera
-questa soglia (~59-60h). **Scelta didattica:** il sillabo elenca tutti i moduli per intero;
+di Alberi di decisione, Random Forest e PCA, e con l'approfondimento del modulo M8 (dal
+neurone artificiale al Perceptron, ora 4h di lezione), il totale nominale dei dodici
+moduli supera questa soglia (~60-61h). **Scelta didattica:** il sillabo elenca tutti i moduli per intero;
 il ritmo effettivo con cui si passa da un argomento al successivo è calibrato in aula dal
 docente in base alla risposta della classe, non tagliato a priori. Le ore in tabella sono
 quindi un budget indicativo per modulo, non un vincolo rigido.
@@ -149,13 +150,13 @@ quindi un budget indicativo per modulo, non un vincolo rigido.
 | M5 — Alberi di decisione | 3 | 1 | 4 |
 | M6 — Random Forest ed ensemble | 3 | 1 | 4 |
 | M7 — PCA e riduzione della dimensionalità | 3 | 1 | 4 |
-| M8 — Classificazione lineare (LTU/Perceptron) | 3 | 1 | 4 |
+| M8 — Dal neurone artificiale al Perceptron | 4 | 1 | 5 |
 | M9 — MLP e backpropagation | 4 | 2 | 6 |
 | M10 — Deep learning su immagini (Keras/TF2) | 4 | 2 | 6 |
 | M11 — Softmax multi-classe | 3 | 1 | 4 |
 | M12 — Graph Neural Network (avanzato) | 4 | 2 | 6 |
 | Progetto finale (kick-off + tutoraggio) | 0 | 1 | 1 |
-| **Totale nominale** | **41** | **19** | **60** |
+| **Totale nominale** | **42** | **19** | **61** |
 
 Il carico complessivo per 6 CFU (≈150 ore studente) si completa con lo studio individuale
 e lo sviluppo del progetto (≈100 ore di lavoro autonomo), a prescindere da quante ore
@@ -234,5 +235,5 @@ ML dell'energia libera di idratazione (FreeSolv) confrontato col workflow Martin
 
 ---
 
-*Documento di partenza del progetto "MaterIA Molecolare". Prossimi deliverable: notebook
+*Documento di partenza del progetto "AI e Data Science per la Progettazione Molecolare dei Materiali". Prossimi deliverable: notebook
 adattati (uno per modulo), slide per modulo, prove d'esame e progetti.*

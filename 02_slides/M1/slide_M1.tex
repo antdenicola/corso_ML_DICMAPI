@@ -1,7 +1,7 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 
 % ---------------------------------------------------------------
-%  MaterIA Molecolare — Modulo M1: Descrittori e dati molecolari (versione estesa)
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M1: Descrittori e dati molecolari (versione estesa)
 %  Docente: Antonio De Nicola (antonio.denicola@unina.it)
 %  Immagini in ./img/ ; codice con listings
 % ---------------------------------------------------------------
@@ -21,9 +21,6 @@
 \usetheme{default}
 \setbeamertemplate{navigation symbols}{}
 
-% --- palette "pulita": un solo blu-indaco per la struttura, un accento
-%     teal usato con parsimonia, grigio per le note, niente riempimenti
-%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
 \definecolor{matblue}{RGB}{51,66,175}
 \definecolor{mataccent}{RGB}{0,140,150}
 \definecolor{matgray}{RGB}{120,120,126}
@@ -56,10 +53,19 @@
   {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
   \vspace{0.35em}%
 }
-% footline: solo il numero di pagina, piccolo e discreto
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
 \setbeamertemplate{footline}{%
-  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
-  \vspace*{0.3cm}}
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
 
 % blocchi: niente riquadro pieno colorato — solo un'intestazione in
 % grassetto colorato seguita dal testo
@@ -96,8 +102,8 @@
   numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
 \lstset{style=py}
 
-\title{\textbf{MaterIA Molecolare}}
-\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
+\subtitle{\textit{} \\[0.2em]
 \normalsize Modulo M1 --- Descrittori e dati molecolari}
 \author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
 \date{}
@@ -112,7 +118,6 @@
     \dicmapilogo{1.1cm}\\[0.9em]
     {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
     {\normalsize\insertsubtitle}\\[0.8em]
-    {\small\color{matgray}Lezione 2 \;\textbar\; Dalla molecola a un vettore di numeri: SMILES, descrittori, fingerprint}\\[1.1em]
     {\small\insertauthor}\\[0.7em]
     {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
   \end{center}
@@ -305,7 +310,9 @@ for s in ["CCO", "c1ccccc1", "non_valido"]:
           della molecola.
     \item \alert{Interpretabili}: ognuno ha un significato (peso, polarità, aromaticità\dots).
     \item RDKit ne calcola \alert{centinaia} a partire dallo SMILES.
-    \item Ottimo punto di partenza per i \alert{QSPR} (Modulo M2), specie con pochi dati.
+    \item Ottimo punto di partenza per i modelli \alert{QSPR} --- \emph{Quantitative
+          Structure-Property Relationship}, relazione quantitativa struttura-proprietà
+          (Modulo M2) --- specie con pochi dati.
   \end{itemize}
   \smallcite{Strategia: pochi descrittori interpretabili, scelti con la fisica del problema,
   invece di centinaia ``a caso'' (che porterebbero a overfitting --- M4).}
@@ -403,6 +410,8 @@ featurize(Chem.MolFromSmiles("CCO"))   # -> {'MolWt': 46.07, 'MolLogP': -0.0014,
 \end{frame}
 
 \begin{frame}{Distribuzioni e standardizzazione}
+    \centering
+      \includegraphics[width=\textwidth]{img/fig_descr_dist.png}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
       \begin{itemize}\small
@@ -410,13 +419,12 @@ featurize(Chem.MolFromSmiles("CCO"))   # -> {'MolWt': 46.07, 'MolLogP': -0.0014,
               $\in[0,1]$.
         \item Molti modelli (regolarizzati, reti, metodi a distanza) richiedono feature
               \alert{standardizzate} (media 0, varianza 1).
-        \item \alert{No data leakage}: lo scaler si adatta \emph{solo} sul training set
-              (lo vedremo in M2).
       \end{itemize}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \centering
-      \includegraphics[width=\textwidth]{img/fig_descr_dist.png}
+      \begin{itemize}\small
+        \item \alert{No data leakage}: lo scaler si adatta \emph{solo} sul training set (lo vedremo in M2).
+      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
@@ -431,8 +439,9 @@ featurize(Chem.MolFromSmiles("CCO"))   # -> {'MolWt': 46.07, 'MolLogP': -0.0014,
       \begin{itemize}
         \item Codificano la \alert{presenza di sottostrutture} come \alert{vettore di bit}
               (0/1), lungo 1024--2048.
-        \item \alert{ECFP} (Morgan): per ogni atomo si guarda l'\emph{intorno} fino a un
-              \alert{raggio} $r$ (es.\ $r=2$), e si ``timbra'' un bit.
+        \item \alert{ECFP} = \emph{Extended-Connectivity FingerPrint} (Morgan): per ogni
+              atomo si guarda l'\emph{intorno} fino a un \alert{raggio} $r$ (es.\ $r=2$),
+              e si ``timbra'' un bit.
         \item Catturano la \emph{struttura}, non grandezze fisiche interpretabili.
         \item Ideali per la \alert{similarità} e per i QSAR.
       \end{itemize}
@@ -468,6 +477,39 @@ featurize(Chem.MolFromSmiles("CCO"))   # -> {'MolWt': 46.07, 'MolLogP': -0.0014,
           fingerprint più specifico.
     \item Parametri tipici: $r=2$ (``ECFP4'') e 1024--2048 bit.
   \end{itemize}
+\end{frame}
+
+\begin{frame}{Esempio pratico: ECFP sul carbonio vinilico dello stirene}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Prendiamo l'atomo \texttt{C} centrale dello stirene
+              (\texttt{C=C}\alert{\texttt{c}}\texttt{1ccccc1}, indice 1: il carbonio
+              vinilico legato all'anello).
+        \item[] \textbf{$r=0$}: l'intorno è \emph{solo} quell'atomo (simbolo, aromaticità,
+              numero di H, carica) $\to$ identificatore $\to$ \alert{bit 694}.
+        \item[] \textbf{$r=1$}: si aggiungono i \emph{vicini diretti} (il \texttt{CH$_2$=}
+              e il carbonio ipso dell'anello) $\to$ un nuovo identificatore $\to$
+              \alert{bit 227}.
+        \item[] \textbf{$r=2$}: si aggiungono anche i vicini \emph{dei} vicini (i due
+              carboni orto dell'anello) $\to$ ancora un nuovo identificatore $\to$
+              \alert{bit 1508}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize, node distance=0.9cm,
+        b/.style={draw=matblue,thick,rounded corners,fill=matlight,minimum width=3.1cm,align=center}]
+        \node[b](r0){$r=0\to$ bit \textbf{694}\\solo l'atomo};
+        \node[b,below=of r0](r1){$r=1\to$ bit \textbf{227}\\+ 2 vicini diretti};
+        \node[b,below=of r1](r2){$r=2\to$ bit \textbf{1508}\\+ 2 vicini dei vicini};
+        \draw[-{Stealth},thick,mataccent](r0)--(r1);
+        \draw[-{Stealth},thick,mataccent](r1)--(r2);
+      \end{tikzpicture}\\[0.4em]
+      \smallcite{Bit reali calcolati con RDKit (\texttt{bitInfo}) su stirene, 2048 bit
+      totali: 14 accesi su tutta la molecola --- vettore fortemente sparso.}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}[fragile]{In codice: generare un fingerprint (RDKit)}

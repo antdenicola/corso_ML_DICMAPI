@@ -1,0 +1,706 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M9:
+%  Multi-Layer Perceptron e Backpropagation
+%  Stile di casa: parti con separatori, teoria + codice, laboratorio FreeSolv
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+%  Costruito 2026-07-03: due macro-parti da ~2h ciascuna (4h totali di lezione
+%  + 2h di laboratorio, come da sillabo) — Parte A: architettura dell'MLP e
+%  backpropagation (teoria + esempi numerici a mano); Parte B: da NumPy a
+%  Keras/TF2, caso reale FreeSolv, confronto con tutti i modelli del corso.
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
+\setbeamertemplate{footline}{%
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd,tf,keras}}
+\lstset{style=py}
+
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M9 --- Multi-Layer Perceptron e Backpropagation}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 10 \;\textbar\; Dal singolo neurone alla rete che impara}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{\color{matblue}Parte A ($\sim$2h) --- teoria}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] Perché serve un \textbf{MLP} (richiamo da M8)
+        \item[\textbf{2.}] \textbf{L'architettura} dell'MLP, passo dopo passo
+        \item[\textbf{3.}] La \textbf{backpropagation}: come si allena
+      \end{enumerate}
+      \textbf{\color{matblue}Parte B ($\sim$2h) --- pratica e caso reale}
+      \begin{enumerate}\small
+        \item[\textbf{4.}] Da \textbf{NumPy a Keras/TF2}
+        \item[\textbf{5.}] \textbf{Caso reale}: predire $\Delta G_{hyd}$ con un MLP \hfill\smallcite{FreeSolv}
+        \item[\textbf{6.}] \textbf{Sintesi} e prossimi passi
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Il filo di M8 $\to$ M9}
+        \footnotesize In M8 un singolo neurone (LTU/Perceptron) si è mostrato limitato
+        (XOR, BBBP reale). Oggi: impilare neuroni in strati (l'MLP) e la regola che li
+        allena tutti insieme, la \emph{backpropagation}.
+      \end{block}
+      \begin{block}{Perché due parti oggi}
+        \footnotesize Parte A costruisce il meccanismo con esempi numerici a mano (come in
+        M8); Parte B lo mette alla prova su un caso reale già noto (FreeSolv, M2/M4/M5/M6)
+        con gli strumenti veri del settore (Keras/TF2).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Perché serve un MLP}
+\section{Parte 1 — Perché un MLP}
+
+\begin{frame}{Richiamo: i limiti di un singolo neurone (M8)}
+  \begin{itemize}
+    \item Un singolo neurone (LTU/Perceptron, M8) definisce un \alert{iperpiano}: separa
+          bene solo problemi \emph{linearmente separabili}.
+    \item Su XOR (M8): nessuna retta separa le classi, il Perceptron resta bloccato al
+          50--60\% di accuratezza.
+    \item Su BBBP reale (M8): con 6 descrittori, Perceptron e LogisticRegression si
+          fermano a $\approx0.65$--$0.67$ di accuratezza --- il confine vero non è un
+          iperpiano.
+    \item Soluzione anticipata in M8: \alert{impilare più neuroni in strati}. Oggi
+          costruiamo esattamente questo: il \alert{Multi-Layer Perceptron} (MLP).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{L'idea, in una frase}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Un MLP è una \alert{composizione} di più neuroni artificiali (M8),
+              organizzati in strati successivi: l'uscita di uno strato è l'ingresso del
+              successivo.
+        \item Ogni strato, con un'attivazione \alert{non lineare} (M8: sigmoide, tanh,
+              ReLU), trasforma lo spazio delle feature --- rendendo separabile ciò che un
+              singolo neurone non riusciva a separare.
+        \item Il prezzo da pagare: con più neuroni e più strati servono \emph{molti più
+              pesi} da imparare. Serve un algoritmo efficiente per imparare tutti insieme
+              --- la backpropagation (Parte 3).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Oggi in due parti}
+        \footnotesize \textbf{Parte A}: cos'è un MLP e come calcola una predizione
+        (\emph{forward pass}), come si allena (\emph{backpropagation}) --- con esempi
+        numerici a mano, passo dopo passo. \textbf{Parte B}: costruirlo davvero con
+        Keras/TF2 e metterlo alla prova su FreeSolv, il dataset che ci accompagna dal
+        Modulo M2.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{L'architettura dell'MLP}
+\section{Parte 2 — L'architettura}
+
+\begin{frame}{I tre tipi di strato}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item \alert{Strato di input}: neuroni ``passa-tutto'', inoltrano le feature (i
+              descrittori molecolari, M1) --- nessun calcolo.
+        \item Uno o più \alert{strati nascosti}: il vero motore di calcolo, ciascun
+              neurone è una LTU generalizzata (M8) con attivazione non lineare.
+        \item \alert{Strato di output}: la predizione finale --- un solo neurone per la
+              regressione di oggi (un numero, $\Delta G_{hyd}$).
+        \item Ogni strato (tranne l'output) ha un \alert{neurone di bias} (sempre 1) ---
+              prossima slide.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.6, every node/.style={font=\scriptsize},
+          nd/.style={circle,draw=matgray,minimum size=0.55cm},
+          bias/.style={circle,draw=matgray,dashed,minimum size=0.5cm}]
+        \node[nd] (i1) at (0,1.3) {$x_1$};
+        \node[nd] (i2) at (0,0.3) {$x_2$};
+        \node[bias] (ib) at (0,-0.9) {$+1$};
+        \node[nd,draw=matblue] (h1) at (2.2,1.9) {$h_1$};
+        \node[nd,draw=matblue] (h2) at (2.2,0.9) {$h_2$};
+        \node[nd,draw=matblue] (h3) at (2.2,-0.1) {$h_3$};
+        \node[bias] (hb) at (2.2,-1.2) {$+1$};
+        \node[nd,draw=mataccent] (o1) at (4.4,1.4) {$\hat y_1$};
+        \node[nd,draw=mataccent] (o2) at (4.4,0.4) {$\hat y_2$};
+        \foreach \i in {i1,i2,ib} \foreach \j in {h1,h2,h3} \draw[matgray!70] (\i) -- (\j);
+        \foreach \j in {h1,h2,h3,hb} \foreach \k in {o1,o2} \draw[matgray!70] (\j) -- (\k);
+        \node[matgray,align=center] at (0,-2.0) {strato di\\input};
+        \node[matblue,align=center] at (2.2,-2.0) {strato\\nascosto};
+        \node[mataccent,align=center] at (4.4,-2.0) {strato di\\output};
+      \end{tikzpicture}\\[0.3em]
+      {\footnotesize\color{matgray} ogni neurone connesso a TUTTI quelli dello strato
+      successivo (\emph{fully connected})}
+    \end{column}
+  \end{columns}
+  \smallcite{Quando ci sono $\geq 2$ strati nascosti si parla di rete neurale
+  \emph{profonda} (\emph{Deep Neural Network}, DNN) --- il tema di M10.}
+\end{frame}
+
+\begin{frame}{A cosa serve il neurone di bias}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Il bias dà a ciascun neurone la libertà di \alert{spostare} la propria
+              soglia di attivazione --- senza di esso, il neurone è costretto a
+              ``decidere'' sempre intorno allo zero.
+        \item Esattamente l'\alert{intercetta} della regressione lineare (M2): $y=wx$ è
+              una retta vincolata a passare per l'origine, $y=wx+b$ può traslare
+              liberamente.
+        \item Senza bias, un'intera rete potrebbe rappresentare solo funzioni che valgono
+              zero quando tutti gli input sono zero --- una limitazione enorme.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Esempio: un neurone, un solo ingresso}
+        \footnotesize Peso $w=1$, attivazione a gradino (M8).
+        \[ \textbf{Senza bias:}\quad a=\text{step}(x) \]
+        Si attiva per $x\geq 0$: soglia \emph{inchiodata} a $x=0$.
+        \[ \textbf{Con bias } b\textbf{:}\quad a=\text{step}(x+b) \]
+        Si attiva per $x\geq -b$. Per farlo attivare solo per $x\geq3$: basta $b=-3$.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Esempio pratico: un forward pass completo, a mano}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Mini-rete: 2 ingressi $\to$ 2 neuroni nascosti $\to$ 1 output, attivazione
+              \alert{ReLU} ($\max(0,z)$, M8).
+        \item Ingressi: $x_1=1,\ x_2=2$.
+        \item $h_1$: pesi $(0.5,-0.5)$, bias $0$.
+        \item $h_2$: pesi $(1,1)$, bias $-1$.
+        \item Output: pesi $(1,2)$ su $(h_1,h_2)$, bias $0$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}\footnotesize
+      \[ z_{h_1}=0.5(1)-0.5(2)+0=-0.5 \ \Rightarrow\ h_1=\text{ReLU}(-0.5)=0 \]
+      \[ z_{h_2}=1(1)+1(2)-1=2 \ \Rightarrow\ h_2=\text{ReLU}(2)=2 \]
+      \[ z_{\text{out}}=1(0)+2(2)+0=4 \ \Rightarrow\ \hat y = 4 \]
+      \vspace{0.3em}\small
+      \textbf{Nota sul bias di $h_2$:} $-1$ ha alzato la soglia; senza quel bias si
+      otterrebbe $z_{h_2}=3$ e un output finale diverso ($\hat y=6$) --- lo stesso
+      meccanismo appena visto in astratto, ora dentro una rete vera.
+    \end{column}
+  \end{columns}
+  \smallcite{Numeri verificati anche via codice (slide successiva): stesso risultato.}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: il forward pass in NumPy}
+\begin{lstlisting}
+import numpy as np
+
+def relu(z): return np.maximum(0, z)
+
+x = np.array([1.0, 2.0])
+w_h1, b_h1 = np.array([0.5, -0.5]), 0.0
+w_h2, b_h2 = np.array([1.0, 1.0]), -1.0
+w_out, b_out = np.array([1.0, 2.0]), 0.0
+
+h1 = relu(x @ w_h1 + b_h1)
+h2 = relu(x @ w_h2 + b_h2)
+y_hat = np.array([h1, h2]) @ w_out + b_out
+print("h1 =", h1, " h2 =", h2, " y_hat =", y_hat)   # 0.0  2.0  4.0
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Stesso calcolo della slide precedente, ora eseguibile: ogni riga di codice
+          corrisponde a un passaggio della lavagna.
+    \item \textbf{Demo live consigliata:} cambiare il bias di \texttt{h2} da $-1$ a $0$ e
+          verificare che \texttt{y\_hat} cambi esattamente come previsto ($6$ invece di
+          $4$) --- la stessa nota sul bias, ora verificabile in un secondo.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{La Backpropagation}
+\section{Parte 3 — Backpropagation}
+
+\begin{frame}{Come si addestra: due passaggi}
+  \begin{itemize}
+    \item La \alert{backpropagation} è discesa del gradiente (M3) con un modo
+          \emph{efficiente} di calcolare i gradienti in una rete a più strati.
+    \item \textbf{1. Forward pass}: la rete riceve un mini-batch (M3), calcola le uscite
+          di ogni strato in sequenza fino alla predizione finale --- esattamente quanto
+          appena visto in Parte 2. Si conservano tutti i risultati intermedi. Si misura
+          poi l'\alert{errore} con una funzione di costo (M2: MSE).
+    \item \textbf{2. Backward pass}: applicando la \alert{regola della catena} (\emph{chain
+          rule}), la rete calcola quanto ciascun peso ha contribuito all'errore e propaga
+          questo contributo \emph{all'indietro}, strato per strato, fino all'input.
+    \item Alla fine si conosce il gradiente dell'errore rispetto a \emph{ogni singolo
+          peso} --- e si aggiorna ciascuno con la stessa regola di M3:
+          $w\leftarrow w-\eta\,\partial L/\partial w$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La regola della catena: l'idea, senza formalismi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Domanda che la backprop risponde per ogni peso: ``se cambio di poco questo
+              peso, di quanto cambia l'errore finale?''
+        \item In una rete a più strati, un peso influenza l'errore \emph{indirettamente}:
+              cambia l'uscita di un neurone, che cambia l'ingresso del neurone successivo,
+              che cambia l'uscita finale, che cambia l'errore.
+        \item La regola della catena è lo strumento matematico che ``moltiplica'' questi
+              effetti a cascata, uno strato alla volta, per ottenere l'effetto totale ---
+              da qui il nome \emph{backpropagation}: l'errore si propaga all'indietro.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Perché non derivarla per esteso oggi}
+        \footnotesize Per un MLP con più strati la formula generale è una catena di
+        prodotti di derivate, strato per strato --- utile saperla usare (è quello che fa
+        Keras/TF2 automaticamente, Parte 4), meno utile derivarla a mano su una slide. Ne
+        vediamo il meccanismo \emph{esatto} sul caso più semplice possibile: un solo
+        neurone lineare (slide successiva).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Esempio pratico: un passo di backpropagation, a mano}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item Il caso più semplice possibile: un \alert{singolo neurone lineare} (nessuna
+              attivazione), un solo peso.
+        \item Ingresso $x=2$, peso $w=0.5$, target $y=2.0$.
+        \item Costo: errore quadratico $L=(\hat y-y)^2$ (come l'MSE di M2, su un solo
+              esempio). Learning rate $\eta=0.1$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}\footnotesize
+      \textbf{Forward pass:}
+      \[ \hat y = wx = 0.5(2)=1.0 \qquad L=(1.0-2.0)^2=1.0 \]
+      \textbf{Backward pass} (regola della catena su $L=(\hat y-y)^2$, $\hat y=wx$):
+      \[ \frac{\partial L}{\partial w}=2(\hat y-y)\,x = 2(1.0-2.0)(2)=-4 \]
+      \textbf{Aggiornamento del peso:}
+      \[ w\leftarrow w-\eta\frac{\partial L}{\partial w}=0.5-0.1(-4)=0.9 \]
+      \small Nuova predizione: $\hat y=0.9(2)=1.8$, nuovo errore $(1.8-2.0)^2=0.04$ ---
+      molto più piccolo di $1.0$.
+    \end{column}
+  \end{columns}
+  \smallcite{Un solo passo ha avvicinato la predizione al target; ripetendo per molti
+  esempi ed epoche (M3), ecco l'addestramento --- lo stesso identico principio di M2/M3,
+  applicato ora peso per peso in una rete.}
+\end{frame}
+
+\begin{frame}{Perché servono attivazioni differenziabili}
+  \begin{itemize}
+    \item La backpropagation calcola gradienti: le funzioni di attivazione devono quindi
+          essere \alert{differenziabili} (avere una pendenza calcolabile ovunque, o quasi).
+    \item La funzione a gradino dell'LTU (M8) è piatta ovunque: derivata nulla quasi
+          dappertutto --- non c'è alcuna pendenza da ``seguire''. Per questo nell'MLP la
+          gradino viene \alert{sostituita}.
+    \item Le scelte tipiche sono proprio quelle di M8: \alert{sigmoide}, \alert{tanh},
+          \alert{ReLU} --- tutte differenziabili, ciascuna con il proprio compromesso
+          (saturazione, velocità, neuroni morti) già discusso.
+    \item Collegamento diretto: è proprio la non-linearità di queste attivazioni,
+          impilata su più strati, a rendere l'MLP capace di risolvere XOR (M8) e problemi
+          molto più complessi --- senza di esse, impilare strati lineari equivarrebbe
+          sempre a un solo strato lineare (M8, Parte 4).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Gli iperparametri di un MLP: cosa si sceglie, cosa si impara}
+  \centering
+  \begin{tabular}{@{}p{0.28\textwidth}p{0.68\textwidth}@{}}
+    \toprule
+    \textbf{Iperparametro} & \textbf{Cosa controlla} \\
+    \midrule
+    Learning rate $\eta$ (M3) & Quanto grande il passo di aggiornamento; troppo alto
+    diverge, troppo basso è lento. \\[0.3em]
+    Epoche / mini-batch (M3) & Quante volte si rivede tutto il training set, quanti
+    esempi per aggiornamento. \\[0.3em]
+    N.\ strati e neuroni & Capacità della rete: più strati/neuroni $\to$ più flessibilità,
+    ma più rischio di overfitting (Parte 5). \\[0.3em]
+    Funzione di attivazione (M8) & Sigmoide/tanh/ReLU per gli strati nascosti; lineare o
+    sigmoide per l'output, a seconda del compito. \\
+    \bottomrule
+  \end{tabular}\\[0.6em]
+  {\footnotesize A differenza dei pesi $\mathbf w$ e dei bias $b$ (imparati dalla
+  backpropagation), questi \emph{non} si imparano dal training: si scelgono prima, e si
+  confrontano più configurazioni con la validazione (M4) --- vedremo un esempio concreto
+  in Parte 5.}
+\end{frame}
+
+% ===============================================================
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{Fine Parte A --- $\sim$2 ore}}\\[0.7em]
+    {\color{matblue}\Large\bfseries Pausa}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}\\[1.0em]
+    \begin{minipage}{0.68\textwidth}
+      \centering\footnotesize\color{matgray}
+      Finora: cos'è un MLP, come calcola una predizione (forward pass) e come impara
+      (backpropagation) --- tutto verificato a mano, con numeri concreti. \\[0.4em]
+      Nella Parte B: costruiamo un MLP vero con Keras/TF2 e lo mettiamo alla prova su un
+      caso reale, l'energia libera di idratazione (FreeSolv).
+    \end{minipage}
+  \end{center}
+  \vfill
+\end{frame}}
+
+% ===============================================================
+\partdivider{Parte 4}{Da NumPy a Keras/TF2}
+\section{Parte 4 — Keras/TF2}
+
+\begin{frame}{Perché non continuare a scrivere tutto a mano}
+  \begin{itemize}
+    \item Gli esempi della Parte A (2--3 pesi) si possono calcolare a mano. Un MLP reale
+          ha migliaia o milioni di pesi: la regola della catena va applicata
+          automaticamente, in modo efficiente e senza errori.
+    \item \alert{Keras/TF2} (e framework simili come PyTorch) offrono
+          \emph{differenziazione automatica} (\emph{autodiff}): si descrive solo la
+          struttura della rete (forward pass), il gradiente di ogni peso si calcola da
+          solo.
+    \item Offrono inoltre: esecuzione su GPU (molto più veloce per reti grandi, M10),
+          ottimizzatori pronti (Adam e varianti, evoluzioni di SGD/mini-batch di M3),
+          funzioni di costo e metriche già implementate.
+    \item Il ruolo dello studente cambia: non più implementare la backpropagation da
+          zero, ma \emph{scegliere bene l'architettura e gli iperparametri} (slide
+          precedente) e interpretare i risultati.
+  \end{itemize}
+  \smallcite{Nota tecnica: il codice storico del libro di Géron (1ª ed.) usa TensorFlow
+  1.x (\texttt{tf.Session}, placeholder). Nel corso si usa sempre \textbf{TF2/Keras}, più
+  semplice ed \emph{eager} (esegue subito, come NumPy).}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: un MLP in Keras (Sequential API)}
+\begin{lstlisting}
+from tensorflow import keras
+
+model = keras.Sequential([
+    keras.layers.Dense(32, activation="relu", input_shape=(9,)),
+    keras.layers.Dense(16, activation="relu"),
+    keras.layers.Dense(1)                       # output: un numero (regressione)
+])
+model.compile(loss="mse", optimizer="adam")
+history = model.fit(X_train_s, y_train, epochs=500,
+                     validation_split=0.15, verbose=0)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \texttt{Sequential}: una pila di strati, esattamente il diagramma della Parte 2
+          --- \texttt{Dense} = strato completamente connesso.
+    \item \texttt{input\_shape=(9,)}: i 9 descrittori molecolari di FreeSolv (stessi di
+          M2/M4/M5/M6) --- l'unico numero che dipende dal problema.
+    \item \texttt{compile}: si scelgono la funzione di costo (\texttt{mse}, come in M2) e
+          l'ottimizzatore (\texttt{adam}, evoluzione di SGD/mini-batch di M3).
+    \item \texttt{fit}: allena la rete: \texttt{epochs} e \texttt{validation\_split}
+          richiamano direttamente M3 e M4.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Nota pratica per il laboratorio di oggi}
+  \begin{itemize}
+    \item Il codice Keras/TF2 della slide precedente è lo standard che userai nei tuoi
+          progetti (e nei moduli M10--M12): gira senza modifiche su Google Colab, dove
+          TensorFlow è già installato.
+    \item Nel notebook di laboratorio di oggi usiamo anche
+          \texttt{MLPRegressor} di scikit-learn: stessa architettura, stessa
+          backpropagation, stessa API \texttt{fit}/\texttt{predict} di
+          \texttt{LinearRegression} (M2) e \texttt{RandomForestRegressor} (M6) --- comodo
+          per confrontare rapidamente con i modelli già visti nel corso.
+    \item Il codice Keras equivalente è comunque mostrato per esteso nel notebook: stessa
+          architettura, stessi iperparametri, pronto per essere eseguito così com'è su
+          Colab.
+    \item Concettualmente sono la stessa cosa (Parte 2--3 di oggi): cambia solo la libreria
+          che esegue la backpropagation al posto nostro.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Caso reale: predire $\Delta G_{hyd}$ con un MLP}
+\section{Parte 5 — Caso reale FreeSolv}
+
+\begin{frame}{Il filo conduttore FreeSolv, ora con un MLP}
+  \begin{itemize}
+    \item Stesso dataset e stessi 9 descrittori RDKit di M2/M4/M5/M6: 397 molecole,
+          target $=$ energia libera di idratazione sperimentale $\Delta G_{hyd}$
+          (kcal/mol).
+    \item Stesso split train/test (\texttt{test\_size=0.25, random\_state=42}): il
+          confronto con i modelli precedenti è \alert{sulle stesse basi esatte}, non
+          un'impressione qualitativa.
+    \item Finora: OLS (M2, RMSE $1.419$), Ridge (M4, $1.407$), Lasso (M4, $1.440$), Albero
+          (M5, $1.462$), Random Forest (M6, $1.443$) --- tutti vicini fra $1.40$ e $1.46$
+          kcal/mol.
+    \item Oggi: un MLP (2 strati nascosti, 32 e 16 neuroni, ReLU) può fare meglio? È la
+          prima volta nel corso che proviamo un modello genuinamente non lineare su
+          \emph{tutti} i 9 descrittori insieme.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Addestrare l'MLP: la curva di training}
+  \centering
+  \includegraphics[width=0.62\textwidth]{img/fig_mlp_training_curve.png}\\[0.3em]
+  {\footnotesize Training loss (MSE) e $R^2$ di validazione durante l'addestramento ---
+  l'algoritmo si ferma da solo (\emph{early stopping}) quando la validazione smette di
+  migliorare, qui intorno all'epoca 490.}
+\end{frame}
+
+\begin{frame}{Overfitting in una rete neurale}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Una rete \emph{grande} (qui: 512+512 neuroni, nessuna regolarizzazione) ha
+              tanti pesi che può arrivare a ``memorizzare'' il training set --- lo stesso
+              overfitting già visto in M4 (polinomi di grado alto, alberi profondi in M5).
+        \item Il sintomo è identico a M4: il training loss scende sempre, il validation
+              loss smette di migliorare e poi \alert{risale}.
+        \item Rimedi diretti da M4: \emph{early stopping} (fermarsi al minimo di
+              validazione), regolarizzazione L2 (Ridge, applicata ai pesi della rete),
+              reti più piccole.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=0.92\textwidth]{img/fig_overfitting_curves.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il risultato finale: confronto con tutti i modelli del corso}
+  \centering
+  \includegraphics[width=0.66\textwidth]{img/fig_model_comparison_final.png}\\[0.3em]
+  {\footnotesize L'MLP regolarizzato (early stopping, slide precedenti) ottiene
+  RMSE $=1.222$ kcal/mol sul test --- un miglioramento reale rispetto al migliore dei
+  modelli precedenti (Ridge, $1.407$), non solo un pareggio.}
+\end{frame}
+
+\begin{frame}{Perché l'MLP fa meglio qui: una lettura onesta}
+  \begin{itemize}
+    \item In M8 (BBBP), un modello più flessibile non bastava a migliorare molto il
+          risultato: il segnale nei 6 descrittori era debole. Qui è diverso.
+    \item I 9 descrittori di FreeSolv contengono probabilmente \alert{interazioni non
+          lineari} fra grandezze fisiche (es.\ l'effetto della polarità su
+          $\Delta G_{hyd}$ può dipendere anche dalla dimensione della molecola, non solo
+          dalla somma dei due effetti separati) --- esattamente ciò che un modello
+          lineare (OLS/Ridge/Lasso) \emph{non può} rappresentare per costruzione.
+    \item Il Random Forest (M6) cattura in parte le non linearità (split successivi), ma
+          in modo meno efficiente su feature continue rispetto a una rete con attivazioni
+          continue.
+    \item Messaggio da portare a casa: quando un modello più espressivo migliora davvero,
+          è un indizio che la relazione vera è più ricca di una combinazione lineare ---
+          non è mai garantito in anticipo (M8 insegna il caso opposto), va sempre
+          verificato sui dati.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Confronto col dato di simulazione}
+  \begin{itemize}
+    \item Il file \texttt{FreeSolv\_SAMPL.csv} contiene, oltre al valore sperimentale
+          (\texttt{expt}, usato oggi come target), anche una stima da \alert{simulazione}
+          (\texttt{calc}, free energy perturbation/alchemica) per molte molecole ---
+          il tema ricorrente del corso: simulazione fisica vs modello data-driven.
+    \item L'MLP di oggi impara direttamente dal dato sperimentale, senza mai vedere una
+          simulazione: è un \alert{surrogato statistico}, non un surrogato della fisica di
+          un singolo metodo.
+    \item Nel laboratorio confrontiamo l'errore dell'MLP rispetto all'esperimento con
+          l'errore tipico del metodo di simulazione rispetto allo stesso esperimento --- un
+          modo diretto per giudicare se il ML di oggi è competitivo con la simulazione, non
+          solo con gli altri modelli ML.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 6}{Sintesi}
+\section{Parte 6 — Sintesi}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M9\_mlp\_backprop.ipynb}}
+    Tre parti, dal calcolo a mano al caso reale.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{A --- Forward pass e backprop a mano}
+      \begin{enumerate}\small
+        \item forward pass in NumPy
+        \item un passo di backpropagation
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{B --- FreeSolv con un MLP vero}
+      \begin{enumerate}\small
+        \item MLP (scikit-learn) + equivalente Keras/TF2
+        \item overfitting, early stopping
+        \item confronto finale con M2/M4/M5/M6
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \smallcite{Esercizi: cambiare architettura (più/meno neuroni), provare tanh al posto di
+  ReLU, allenare l'equivalente Keras su Colab con GPU.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item Un \alert{MLP} è una composizione di neuroni (M8) in strati: input, uno o più
+          nascosti, output --- ogni strato (tranne l'output) ha un neurone di bias.
+    \item Il \alert{forward pass} calcola una predizione, strato per strato; la
+          \alert{backpropagation} usa la regola della catena per calcolare il gradiente di
+          \emph{ogni} peso in un solo passaggio all'indietro.
+    \item Servono attivazioni \alert{differenziabili} (sigmoide, tanh, ReLU, M8): la
+          gradino della LTU non si può derivare.
+    \item Keras/TF2 automatizza la backpropagation (\emph{autodiff}): il lavoro dello
+          studente diventa scegliere architettura e iperparametri, non implementare i
+          gradienti a mano.
+    \item Su FreeSolv reale: l'MLP migliora davvero rispetto a tutti i modelli precedenti
+          del corso (RMSE $1.222$ vs $1.407$ di Ridge) --- ma va sempre controllato
+          l'overfitting (early stopping, regolarizzazione L2).
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~10 (\emph{Introduction to Artificial Neural Networks with Keras}):
+              architettura MLP, backpropagation, API Keras/TF2 --- esattamente i temi
+              della lezione di oggi.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M10 --- Deep learning su immagini (Keras/TF2) \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}

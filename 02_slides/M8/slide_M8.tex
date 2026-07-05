@@ -1,9 +1,13 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 
 % ---------------------------------------------------------------
-%  MaterIA Molecolare — Modulo M8: Classificazione lineare — LTU e Perceptron
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M8:
+%  Dal neurone artificiale al Perceptron
 %  Stile di casa: parti con separatori, teoria + codice, laboratorio BBBP
 %  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+%  Versione estesa (2026-07-03): due macro-parti da ~2h ciascuna (4h totali di
+%  lezione) — Parte A: concetto di rete neurale, LTU, funzioni di attivazione;
+%  Parte B: Perceptron, apprendimento, limiti, laboratorio BBBP.
 % ---------------------------------------------------------------
 
 \usepackage[utf8]{inputenc}
@@ -15,7 +19,7 @@
 \usepackage{graphicx}
 \usepackage{listings}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric}
 
 \usetheme{default}
 \setbeamertemplate{navigation symbols}{}
@@ -55,10 +59,19 @@
   {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
   \vspace{0.35em}%
 }
-% footline: solo il numero di pagina, piccolo e discreto
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
 \setbeamertemplate{footline}{%
-  \hbox{\hfill\color{matgray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.4cm}}%
-  \vspace*{0.3cm}}
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
 
 % blocchi: niente riquadro pieno colorato — solo un'intestazione in
 % grassetto colorato seguita dal testo
@@ -95,9 +108,9 @@
   numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
 \lstset{style=py}
 
-\title{\textbf{MaterIA Molecolare}}
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
 \subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
-\normalsize Modulo M8 --- Classificazione lineare: LTU e Perceptron}
+\normalsize Modulo M8 --- Dal neurone artificiale al Perceptron}
 \author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
 \date{}
 
@@ -120,22 +133,33 @@
 
 \begin{frame}{Di cosa parliamo oggi}
   \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
+    \begin{column}{0.52\textwidth}
+      \textbf{\color{matblue}Parte A ($\sim$2h) --- teoria}
       \begin{enumerate}\small
-        \item[\textbf{1.}] \textbf{Dalla regressione alla classificazione}
-        \item[\textbf{2.}] \textbf{La LTU}: il neurone a soglia
-        \item[\textbf{3.}] \textbf{Il Perceptron}: come si impara
-        \item[\textbf{4.}] \textbf{I limiti} del Perceptron
-        \item[\textbf{5.}] \textbf{Laboratorio}: permea la barriera emato-encefalica? \hfill\smallcite{caso reale}
-        \item[\textbf{6.}] \textbf{Sintesi} e prossimi passi
+        \item[\textbf{1.}] Dalla regressione alla classificazione
+        \item[\textbf{2.}] \textbf{Cos'è una rete neurale?} l'idea concettuale
+        \item[\textbf{3.}] La \textbf{LTU}: il primo neurone artificiale
+        \item[\textbf{4.}] Le \textbf{funzioni di attivazione} e il loro senso pratico
+      \end{enumerate}
+      \textbf{\color{matblue}Parte B ($\sim$2h) --- apprendimento e pratica}
+      \begin{enumerate}\small
+        \item[\textbf{5.}] Il \textbf{Perceptron}: come si impara
+        \item[\textbf{6.}] I \textbf{limiti} del Perceptron
+        \item[\textbf{7.}] \textbf{Laboratorio}: permea la barriera emato-encefalica? \hfill\smallcite{caso reale}
+        \item[\textbf{8.}] \textbf{Sintesi} e prossimi passi
       \end{enumerate}
     \end{column}
-    \begin{column}{0.5\textwidth}
+    \begin{column}{0.44\textwidth}
       \begin{block}{Il filo di M1--M7 $\to$ M8}
         \footnotesize Finora abbiamo predetto un \emph{numero} (M1--M4) o esplorato lo
         spazio dei descrittori con alberi, foreste e PCA (M5--M7). Oggi il target diventa
         una \emph{categoria}: una molecola attraversa o no una membrana. Stessi ingredienti
         (descrittori, costo, ottimizzazione), problema diverso.
+      \end{block}
+      \begin{block}{Perché due parti oggi}
+        \footnotesize M8 è denso: prima capiamo \emph{cos'è} un neurone artificiale e come
+        ``decide'' (Parte A), poi \emph{come impara} dai dati e dove si ferma (Parte B) ---
+        le basi indispensabili per l'MLP di M9.
       \end{block}
     \end{column}
   \end{columns}
@@ -212,19 +236,151 @@
 \end{frame}
 
 % ===============================================================
-\partdivider{Parte 2}{La LTU: il neurone a soglia}
-\section{Parte 2 — La LTU}
+\partdivider{Parte 2}{Cos'è una rete neurale? L'idea concettuale}
+\section{Parte 2 — Il concetto di rete neurale}
+
+\begin{frame}{Da dove viene l'idea: il neurone biologico}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item Un neurone biologico riceve segnali elettrici da altri neuroni attraverso i
+              \alert{dendriti}, li ``somma'' nel corpo cellulare (\emph{soma}), e se il
+              segnale totale supera una certa intensità, \alert{si attiva} (spara un impulso
+              lungo l'\emph{assone}) verso i neuroni successivi.
+        \item Idea chiave da portare nel modello matematico: \emph{integra segnali in
+              ingresso, e decide se e quanto propagare in uscita}.
+        \item Il termine ``rete neurale'' (\emph{artificiale}) nasce da questa analogia --- un
+              modello matematico volutamente semplificato, non una simulazione del cervello.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.95, every node/.style={font=\scriptsize}]
+        \draw[matgray, thick] (0,0) ellipse (0.9 and 0.6);
+        \node[matblue] at (0,0) {\textbf{soma}};
+        \foreach \a/\lbl in {150/, 170/, 190/, 210/} {
+          \draw[mataccent, thick] (\a:0.9 and 0.6) -- ++(\a:0.9);
+        }
+        \node[mataccent] at (-2.0,0.55) {dendriti};
+        \draw[matwarm, thick, -{Stealth}] (0.9,0) -- (3.0,0);
+        \node[matwarm] at (2.0,0.35) {assone};
+        \draw[matwarm, thick] (3.0,0.35) -- (3.4,0);
+        \draw[matwarm, thick] (3.0,-0.35) -- (3.4,0);
+        \node[matgray] at (2.0,-0.9) {\emph{``se il segnale in ingresso è abbastanza}};
+        \node[matgray] at (2.0,-1.25) {\emph{forte, il neurone si attiva''}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Il neurone artificiale: la traduzione matematica}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\small
+        \item Ogni ingresso $x_i$ (una feature, es.\ un descrittore molecolare) arriva con un
+              \alert{peso} $w_i$ --- quanto conta quell'ingresso, e con che segno.
+        \item Il neurone \alert{somma} i contributi pesati (più un termine costante, il
+              \emph{bias} $b$): $z = \sum_i w_i x_i + b = \mathbf w^\top \mathbf x + b$.
+        \item Poi applica una \alert{funzione di attivazione} $f$: l'uscita è
+              $a = f(z)$ --- la versione matematica di ``si attiva o no, e quanto''.
+        \item Due soli ingredienti da imparare dai dati: i \alert{pesi} $\mathbf w$ e il
+              \alert{bias} $b$. La forma di $f$ si sceglie, non si impara (Parte 4).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.85, every node/.style={font=\scriptsize},
+          ind/.style={circle,draw=matgray,minimum size=0.55cm},
+          sum/.style={circle,draw=matblue,thick,minimum size=0.9cm},
+          act/.style={rectangle,rounded corners,draw=mataccent,thick,minimum size=0.7cm}]
+        \node[ind] (x1) at (0,1.3) {$x_1$};
+        \node[ind] (x2) at (0,0.3) {$x_2$};
+        \node[ind] (x3) at (0,-0.7) {$x_3$};
+        \node[ind] (b)  at (0,-1.9) {$1$};
+        \node[sum] (s) at (2.3,0.3) {$\Sigma$};
+        \node[act] (f) at (4.0,0.3) {$f$};
+        \node[ind] (y)  at (5.7,0.3) {$a$};
+        \draw[-{Stealth},matgray] (x1) -- node[above,sloped]{$w_1$} (s);
+        \draw[-{Stealth},matgray] (x2) -- node[above,sloped]{$w_2$} (s);
+        \draw[-{Stealth},matgray] (x3) -- node[below,sloped]{$w_3$} (s);
+        \draw[-{Stealth},matgray] (b)  -- node[below,sloped]{$b$} (s);
+        \draw[-{Stealth},matblue,thick] (s) -- node[above]{$z$} (f);
+        \draw[-{Stealth},mataccent,thick] (f) -- (y);
+      \end{tikzpicture}\\[0.4em]
+      {\footnotesize $z=\mathbf w^\top\mathbf x + b \quad\to\quad a = f(z)$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Perché ``rete'': comporre più neuroni in strati}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item Un solo neurone è semplice. L'idea di ``rete'': \alert{collegare tanti
+              neuroni}, organizzati in \alert{strati} (\emph{layer}).
+        \item Ogni strato prende le uscite dello strato precedente e ne produce di nuove ---
+              una \emph{composizione} di trasformazioni semplici che, insieme, rappresentano
+              funzioni molto più ricche di un solo neurone.
+        \item Intuizione: i primi strati rilevano pattern semplici, quelli successivi li
+              combinano in concetti via via più astratti.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.62, every node/.style={font=\scriptsize},
+          nd/.style={circle,draw=matgray,minimum size=0.5cm}]
+        \foreach \i/\y in {1/1.1, 2/0, 3/-1.1} \node[nd] (i\i) at (0,\y) {};
+        \foreach \i/\y in {1/1.6, 2/0.55, 3/-0.55, 4/-1.6} \node[nd,draw=matblue] (h\i) at (2.1,\y) {};
+        \node[nd,draw=mataccent] (o1) at (4.2,0) {};
+        \foreach \i in {1,2,3} \foreach \j in {1,2,3,4} \draw[matgray!70] (i\i) -- (h\j);
+        \foreach \j in {1,2,3,4} \draw[matgray!70] (h\j) -- (o1);
+        \node[matgray,align=center] at (0,-2.0) {strato di\\ingresso};
+        \node[matblue,align=center] at (2.1,-2.0) {strato\\nascosto};
+        \node[mataccent,align=center] at (4.2,-2.0) {strato di\\uscita};
+      \end{tikzpicture}\\[0.3em]
+      {\footnotesize\color{matgray} schema concettuale --- niente training oggi}
+    \end{column}
+  \end{columns}
+  \begin{block}{Cosa vediamo oggi, cosa vediamo dopo}
+    \footnotesize Oggi (M8): un \emph{singolo} neurone (LTU) --- come decide, come impara.
+    Allenare una rete a più strati (\emph{backpropagation}) è l'argomento di \alert{M9}.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Un po' di storia, in breve}
+  \begin{itemize}\small
+    \item \textbf{1943} --- McCulloch e Pitts propongono il primo modello matematico di
+          neurone: una soglia su una somma pesata di ingressi binari --- puramente teorico,
+          nessuna regola per imparare i pesi dai dati.
+    \item \textbf{1957} --- Rosenblatt introduce il \alert{Perceptron}: la LTU di oggi, con
+          la prima regola concreta per imparare $\mathbf w$ e $b$ dai dati (Parte 5). Grande
+          entusiasmo iniziale.
+    \item \textbf{1969} --- Minsky e Papert dimostrano un limite strutturale del Perceptron
+          (Parte 6): rallenta per anni la ricerca (il primo ``inverno dell'AI'').
+    \item \textbf{Oggi} --- lo stesso mattone (neurone + attivazione), impilato in reti
+          profonde e allenato con la backpropagation (M9--M12), è alla base del deep
+          learning moderno.
+  \end{itemize}
+  \smallcite{Non serve ricordare le date: il punto è che l'idea del neurone artificiale è
+  di lunga data, e i suoi limiti hanno guidato, storicamente, lo sviluppo dei modelli più
+  moderni che vedremo nel resto del corso.}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{La LTU: il primo neurone artificiale}
+\section{Parte 3 — La LTU}
 
 \begin{frame}{La Linear Threshold Unit (LTU)}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
       \begin{itemize}
-        \item Il mattone più semplice della classificazione lineare: la \alert{LTU} (Linear
-              Threshold Unit).
-        \item Calcola una combinazione lineare delle feature, esattamente come la regressione
-              lineare di M2: $z = \mathbf{w}^\top\mathbf{x} + b$.
-        \item Ma poi applica una \alert{soglia}: se $z>0$ restituisce una classe, altrimenti
-              l'altra --- non un numero continuo, una decisione binaria.
+        \item La LTU (\emph{Linear Threshold Unit}) è il neurone artificiale più semplice:
+              la stessa combinazione lineare $z=\mathbf w^\top\mathbf x+b$ vista due slide fa.
+        \item La sua funzione di attivazione è la più semplice possibile: una
+              \alert{soglia}. Se $z>0$ restituisce una classe, altrimenti l'altra --- non un
+              numero continuo, una decisione binaria.
+        \item È esattamente la stessa combinazione lineare della regressione di M2 ---
+              cambia solo cosa se ne fa dopo.
       \end{itemize}
     \end{column}
     \begin{column}{0.5\textwidth}
@@ -250,23 +406,58 @@
   \end{itemize}
 \end{frame}
 
+\begin{frame}{Esempio pratico: una LTU su due molecole reali}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Pesi \emph{scelti a mano} (illustrativi, non ancora appresi): diamo peso
+              positivo a \texttt{MolLogP} e peso negativo a \texttt{TPSA} --- coerente con la
+              regola empirica di farmacologia (Parte 1, Lab).
+        \item[] $w_{\text{LogP}}=1.2,\ \ w_{\text{TPSA}}=-0.05,\ \ b=-1.0$
+        \item Due molecole già note da M1, con i loro descrittori \emph{reali} (RDKit):
+      \end{itemize}
+      \begin{center}\small
+        \begin{tabular}{@{}lcc@{}}
+          \toprule
+          & \textbf{MolLogP} & \textbf{TPSA} \\ \midrule
+          aspirina & $1.31$ & $63.60$ \\
+          stirene  & $2.33$ & $0.00$ \\ \bottomrule
+        \end{tabular}
+      \end{center}
+    \end{column}
+    \begin{column}{0.5\textwidth}\small
+      \textbf{Aspirina:}
+      \[ z = 1.2(1.31) - 0.05(63.60) - 1.0 = -2.61 \]
+      $z<0 \Rightarrow \hat y = 0$ (non permea) --- coerente con l'aspirina, nota per
+      attraversare la BBB solo limitatamente.
+      \vspace{0.5em}
+
+      \textbf{Stirene:}
+      \[ z = 1.2(2.33) - 0.05(0) - 1.0 = 1.80 \]
+      $z>0 \Rightarrow \hat y = 1$ (permea) --- molto lipofilo, nessuna area polare.
+    \end{column}
+  \end{columns}
+  \smallcite{Pesi illustrativi scelti per l'esempio, non appresi dai dati --- l'apprendimento
+  automatico dei pesi è la Parte 5. Descrittori calcolati con RDKit su SMILES reali.}
+\end{frame}
+
 \begin{frame}{La funzione a gradino}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
       \begin{itemize}\small
         \item La funzione a gradino (\emph{step function}) trasforma $z$ in una decisione
-              netta: 0 oppure 1, senza vie di mezzo.
+              netta: 0 oppure 1, senza vie di mezzo --- è l'attivazione della LTU.
         \item Diversa dalla regressione lineare (M2), dove l'output era $z$ stesso, un
               numero continuo.
-        \item Anche diversa dalla \emph{sigmoide} (che vedremo con la regressione logistica e
-              in M9): la gradino non ha un output ``probabilità'', solo 0 o 1.
+        \item È solo \emph{una} delle possibili funzioni di attivazione: nella Parte 4 la
+              confrontiamo con le alternative usate nella pratica moderna.
       \end{itemize}
     \end{column}
     \begin{column}{0.5\textwidth}
       \begin{block}{Perché iniziare dalla gradino}
         \footnotesize È la versione più semplice e storicamente la prima (Rosenblatt, 1957).
-        Il Perceptron nasce così. I suoi limiti (Parte 4) motivano le alternative più
-        moderne usate oggi.
+        Il Perceptron nasce così. I suoi limiti (anticipati in Parte 4, approfonditi in
+        Parte 6) motivano le alternative più moderne.
       \end{block}
     \end{column}
   \end{columns}
@@ -287,15 +478,204 @@ print("Predizione:", ltu(x1, w, b))
 \end{lstlisting}
   \begin{itemize}\small
     \item La LTU non ``impara'' da sola in questo codice: $\mathbf{w}$ e $b$ sono fissati a
-          mano.
-    \item Nella Parte 3: la \alert{regola del Perceptron} per trovare $\mathbf{w}$ e $b$
+          mano, come nell'esempio delle molecole appena visto.
+    \item Nella Parte 5: la \alert{regola del Perceptron} per trovare $\mathbf{w}$ e $b$
           automaticamente dai dati.
   \end{itemize}
 \end{frame}
 
 % ===============================================================
-\partdivider{Parte 3}{Il Perceptron: come si impara}
-\section{Parte 3 — Il Perceptron}
+\partdivider{Parte 4}{Le funzioni di attivazione}
+\section{Parte 4 — Funzioni di attivazione}
+
+\begin{frame}{Perché serve una funzione di attivazione}
+  \begin{itemize}
+    \item Senza attivazione, un neurone sarebbe solo $z=\mathbf w^\top\mathbf x+b$: un
+          modello \alert{lineare}, come la regressione di M2.
+    \item Fatto importante (base della Parte 2, M9): impilare più strati \emph{senza}
+          attivazione non aiuta --- una composizione di funzioni lineari è ancora lineare
+          ($W_2(W_1\mathbf x+b_1)+b_2 = (W_2 W_1)\mathbf x + (W_2 b_1+b_2)$, la stessa forma di
+          un solo strato).
+    \item L'attivazione introduce la \alert{non linearità}: è ciò che rende utile impilare
+          neuroni in strati (Parte 2) e che permette a un modello di rappresentare confini di
+          decisione più ricchi di una semplice retta.
+    \item Nella LTU l'attivazione è la gradino; vediamo ora le alternative usate in pratica.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Il catalogo: quattro funzioni di attivazione}
+  \centering
+  \includegraphics[width=0.6\textwidth]{img/fig_activation_functions.png}\\[0.2em]
+  {\footnotesize Stesso ingrediente in ingresso ($z=\mathbf w^\top\mathbf x+b$), quattro modi
+  diversi di trasformarlo in un'uscita $a=f(z)$.}
+\end{frame}
+
+\begin{frame}{La sigmoide: da una soglia netta a una probabilità}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item $\sigma(z)=\dfrac{1}{1+e^{-z}}$, valori in $(0,1)$: una versione
+              \alert{morbida} della gradino, con una transizione continua invece di un salto.
+        \item Vantaggio pratico principale: l'uscita si interpreta come una
+              \alert{probabilità} --- ``quanto il modello è sicuro'' della classe 1, non solo
+              0/1. È la base della regressione logistica.
+        \item Problema pratico: per $|z|$ grande la curva è quasi piatta ---
+              \alert{satura}. Il gradiente (la pendenza) è vicino a 0: un neurone saturo
+              ``impara lentamente'' quando la rete viene allenata (rilevante per M9).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_activation_saturation.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La tangente iperbolica: come la sigmoide, ma centrata in 0}
+  \begin{itemize}
+    \item $\tanh(z)=\dfrac{e^z-e^{-z}}{e^z+e^{-z}}$, valori in $(-1,1)$: stessa forma a
+          ``S'' della sigmoide, riscalata e centrata sullo zero.
+    \item Vantaggio pratico: un'uscita centrata in 0 (media vicina a 0 su molti esempi)
+          tende a rendere l'ottimizzazione più stabile negli strati successivi --- meno
+          ``bias sistematico'' propagato in avanti.
+    \item Stesso difetto della sigmoide: satura per $|z|$ grande, con lo stesso problema di
+          gradiente vicino a 0 (vedi figura precedente, pannello destro).
+    \item Uso tipico storico: strati nascosti prima della diffusione di ReLU; oggi ancora
+          usata quando serve un'uscita simmetrica in $(-1,1)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{ReLU: la scelta più diffusa oggi per gli strati nascosti}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item $\text{ReLU}(z)=\max(0,z)$ (\emph{Rectified Linear Unit}): identità per
+              $z>0$, zero per $z\le 0$.
+        \item Vantaggio 1: \alert{nessuna saturazione} per $z>0$ --- il gradiente resta
+              costante (1), non svanisce come in sigmoide/tanh: l'ottimizzazione di reti
+              profonde (M9--M10) converge più velocemente.
+        \item Vantaggio 2: economica da calcolare (un confronto con 0, non un esponenziale)
+              --- rilevante su reti con milioni di neuroni.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Il rovescio della medaglia}
+        \footnotesize Per $z\le 0$ il gradiente è \emph{esattamente} 0: un neurone che
+        finisce sempre in quella zona smette di aggiornarsi (``neurone morto''). Rimedi come
+        \emph{Leaky ReLU} lasciano passare una piccola pendenza anche per $z<0$ --- un
+        dettaglio che si ritrova approfondito in M9--M10.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quale attivazione dove: una guida pratica}
+  \centering
+  \begin{tabular}{@{}p{0.16\textwidth}p{0.16\textwidth}p{0.16\textwidth}p{0.44\textwidth}@{}}
+    \toprule
+    \textbf{Funzione} & \textbf{Range} & \textbf{Satura?} & \textbf{Uso tipico} \\
+    \midrule
+    Gradino & $\{0,1\}$ & --- & LTU/Perceptron storico; non differenziabile, non usata in
+    reti allenate col gradiente (M9). \\[0.4em]
+    Sigmoide & $(0,1)$ & sì & Uscita di un classificatore binario (probabilità); storicamente
+    negli strati nascosti. \\[0.4em]
+    Tanh & $(-1,1)$ & sì & Strati nascosti, quando serve un'uscita centrata in 0. \\[0.4em]
+    ReLU & $[0,\infty)$ & no (per $z>0$) & Scelta di default per gli strati nascosti nelle reti
+    moderne (M9--M10). \\
+    \bottomrule
+  \end{tabular}\\[0.5em]
+  {\footnotesize Il ``senso pratico'': la scelta dell'attivazione non è un dettaglio
+  estetico --- cambia \emph{quanto velocemente} e \emph{quanto bene} una rete impara.}
+\end{frame}
+
+\begin{frame}{Stesso neurone, quattro uscite diverse}
+  \centering
+  {\footnotesize Riprendiamo l'esempio dell'aspirina e dello stirene (Parte 3): stesso
+  $z$, quattro attivazioni diverse.}\\[0.4em]
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Molecola} & $z$ & \textbf{gradino} & \textbf{sigmoide} & \textbf{tanh} & \textbf{ReLU} \\
+    \midrule
+    aspirina & $-2.61$ & $0$ & $0.069$ & $-0.989$ & $0.000$ \\
+    stirene  & $\phantom{-}1.80$ & $1$ & $0.858$ & $\phantom{-}0.946$ & $1.796$ \\
+    \bottomrule
+  \end{tabular}\\[0.6em]
+  \begin{itemize}\small
+    \item La gradino appiattisce tutto a 0/1: aspirina e un'ipotetica molecola con
+          $z=-0.1$ sarebbero indistinguibili (entrambe ``0'').
+    \item Sigmoide e tanh conservano \emph{quanto} il valore è lontano dalla soglia
+          (aspirina: $\sigma\approx0.07$, molto lontana; una molecola con $z=-0.1$ darebbe
+          $\sigma\approx0.48$, quasi al confine) --- l'informazione persa dalla gradino.
+    \item ReLU azzera semplicemente i valori negativi, lasciando passare inalterati quelli
+          positivi (stirene: $1.796=z$ stesso).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{In codice: implementare e confrontare le attivazioni}
+\begin{lstlisting}
+import numpy as np
+
+def step(z):    return (z > 0).astype(float)
+def sigmoid(z): return 1 / (1 + np.exp(-z))
+def tanh(z):    return np.tanh(z)
+def relu(z):    return np.maximum(0, z)
+
+z_aspirina, z_stirene = -2.61, 1.80
+for f in (step, sigmoid, tanh, relu):
+    print(f.__name__, f(np.array([z_aspirina, z_stirene])))
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Quattro funzioni, quattro righe: nessuna richiede più della sintassi numpy già
+          vista in M1--M7.
+    \item \textbf{Demo live consigliata:} plottare le quattro funzioni su
+          \texttt{z = np.linspace(-5, 5, 200)} e sovrapporle --- riproduce la figura del
+          catalogo, ma costruita dal vivo.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{Fine Parte A --- $\sim$2 ore}}\\[0.7em]
+    {\color{matblue}\Large\bfseries Pausa}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}\\[1.0em]
+    \begin{minipage}{0.68\textwidth}
+      \centering\footnotesize\color{matgray}
+      Finora: cos'è un neurone artificiale, come ``decide'' (LTU) e con quali funzioni di
+      attivazione. \\[0.4em]
+      Nella Parte B: come un neurone \emph{impara} i suoi pesi dai dati (Perceptron), dove si
+      ferma, e cosa succede su un problema reale di permeabilità molecolare.
+    \end{minipage}
+  \end{center}
+  \vfill
+\end{frame}}
+
+% ===============================================================
+\partdivider{Parte 5}{Il Perceptron: come si impara}
+\section{Parte 5 — Il Perceptron}
+
+\begin{frame}{Cosa abbiamo visto finora}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Un neurone artificiale calcola $z=\mathbf w^\top\mathbf x+b$ e applica
+              un'attivazione $f$: la LTU usa la gradino.
+        \item Geometricamente, la LTU definisce un \alert{iperpiano} che separa lo spazio
+              delle feature in due regioni.
+        \item Finora $\mathbf w$ e $b$ erano sempre \emph{scelti a mano} --- utile per capire
+              il meccanismo, non per un modello utile in pratica.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{La domanda di oggi (Parte B)}
+        \footnotesize Come si trovano $\mathbf w$ e $b$ \emph{automaticamente}, a partire dai
+        dati di training, invece di indovinarli? È l'oggetto della regola del Perceptron.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
 
 \begin{frame}{La regola di apprendimento del Perceptron}
   \begin{columns}[T]
@@ -351,23 +731,32 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
     \item Stessa API di \texttt{LinearRegression}/\texttt{Ridge} (M2, M4): \texttt{fit},
           \texttt{predict}, ora anche \texttt{score} (accuratezza per la classificazione).
     \item \texttt{coef\_} e \texttt{intercept\_} sono $\mathbf{w}$ e $b$ imparati dalla
-          regola della slide precedente.
+          regola della slide precedente --- gli stessi due numeri che nella Parte 3
+          avevamo scelto a mano.
   \end{itemize}
 \end{frame}
 
 % ===============================================================
-\partdivider{Parte 4}{I limiti del Perceptron}
-\section{Parte 4 — I limiti}
+\partdivider{Parte 6}{I limiti del Perceptron}
+\section{Parte 6 — I limiti}
 
 \begin{frame}{Cosa succede se i dati non sono separabili}
   \begin{itemize}
-    \item Il teorema di convergenza (Parte 3) ha una condizione cruciale: i dati devono
+    \item Il teorema di convergenza (Parte 5) ha una condizione cruciale: i dati devono
           essere \alert{linearmente separabili}.
     \item Se non lo sono, il Perceptron \alert{non converge mai}: continua ad aggiornare i
           pesi all'infinito, oscillando fra soluzioni imperfette.
     \item Domanda naturale: quanto è comune, nella pratica, avere dati perfettamente
-          separabili? Nella Parte 5 lo verificheremo su un caso reale.
+          separabili? Vediamolo prima su un esempio logico estremo, poi (Parte 7) su un caso
+          reale.
   \end{itemize}
+\end{frame}
+
+\begin{frame}{AND, OR e XOR: la separabilità lineare a confronto}
+  \centering
+  \includegraphics[width=0.98\textwidth]{img/fig_and_or_xor.png}\\[0.3em]
+  {\footnotesize Stessi quattro punti $(0,0),(0,1),(1,0),(1,1)$, tre funzioni logiche
+  diverse: AND e OR sono linearmente separabili (una retta basta), XOR no.}
 \end{frame}
 
 \begin{frame}{XOR: il problema classico}
@@ -376,7 +765,8 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
       \begin{itemize}\small
         \item L'esempio storico (Minsky \& Papert, 1969): la funzione logica \alert{XOR}
               (``o l'uno o l'altro, ma non entrambi'').
-        \item Quattro punti, due classi: nessuna retta nel piano riesce a separarli.
+        \item A differenza di AND/OR (slide precedente), nessuna retta nel piano riesce a
+              separare correttamente le quattro combinazioni.
         \item Il Perceptron, allenato su questo problema, resta bloccato attorno al 50--60\%
               di accuratezza --- non fa meglio di una scelta quasi casuale.
       \end{itemize}
@@ -392,18 +782,19 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
   \begin{itemize}
     \item La scoperta di Minsky e Papert ``congelò'' la ricerca sulle reti neurali per anni:
           un singolo Perceptron è strutturalmente limitato ai problemi linearmente separabili.
-    \item Soluzione: \alert{impilare più LTU} in \alert{strati} (un Multi-Layer Perceptron,
-          MLP) --- ogni strato trasforma lo spazio delle feature, rendendo separabile ciò che
-          non lo era.
-    \item Un MLP con anche un solo strato nascosto può risolvere XOR e, in generale,
-          approssimare confini di decisione molto più complessi di una retta.
+    \item Soluzione, anticipata nel diagramma a strati della Parte 2: \alert{impilare più
+          LTU} in \alert{strati} (un Multi-Layer Perceptron, MLP) --- ogni strato trasforma lo
+          spazio delle feature, rendendo separabile ciò che non lo era.
+    \item Un MLP con anche un solo strato nascosto (con un'attivazione non lineare, Parte 4 ---
+          ecco perché contava) può risolvere XOR e, in generale, approssimare confini di
+          decisione molto più complessi di una retta.
     \item Questo è esattamente l'argomento di \alert{M9}: MLP e backpropagation.
   \end{itemize}
 \end{frame}
 
 % ===============================================================
-\partdivider{Parte 5}{Laboratorio: permea la barriera emato-encefalica?}
-\section{Parte 5 — Laboratorio}
+\partdivider{Parte 7}{Laboratorio: permea la barriera emato-encefalica?}
+\section{Parte 7 — Laboratorio}
 
 \begin{frame}{I descrittori per la permeabilità BBB}
   \begin{columns}[T]
@@ -412,7 +803,7 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
         \item Regola empirica nota in farmacologia (analoga a Lipinski, M1): le molecole che
               attraversano la BBB tendono ad avere \alert{TPSA bassa} (poco polari) e
               \alert{MolLogP moderato-alto} (abbastanza lipofile da attraversare le
-              membrane).
+              membrane) --- la stessa regola usata nell'esempio numerico della Parte 3.
         \item Stessi descrittori RDKit di M1/M2: \texttt{MolLogP}, \texttt{TPSA},
               \texttt{MolWt}, \texttt{NumHDonors}, \texttt{NumHAcceptors},
               \texttt{NumRotatableBonds}.
@@ -431,10 +822,10 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
       \begin{itemize}\small
         \item Con solo 2 descrittori (MolLogP, TPSA): accuratezza sul test $\approx 0.57$
               --- poco meglio del caso.
-        \item A differenza del caso didattico (Parte 3), qui le due classi si
+        \item A differenza del caso didattico (Parte 5), qui le due classi si
               \alert{sovrappongono} visibilmente: la biologia reale non segue una regola
               lineare netta.
-        \item Coerente con la Parte 4: dati non separabili $\to$ il Perceptron non converge,
+        \item Coerente con la Parte 6: dati non separabili $\to$ il Perceptron non converge,
               gli errori di training non scendono a 0.
       \end{itemize}
     \end{column}
@@ -458,10 +849,11 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
       \begin{itemize}\small
         \item Con tutti e 6 i descrittori: accuratezza sale da $0.57$ a $\approx 0.67$ ---
               un miglioramento reale, ma lontano dalla perfezione.
-        \item Una \texttt{LogisticRegression} sugli stessi 6 descrittori ottiene
-              un'accuratezza simile ($\approx 0.65$): il problema non è l'algoritmo lineare
-              scelto, è che il confine \emph{vero} fra le classi non è una retta/iperpiano.
-        \item Messaggio della Parte 4, confermato sui dati: per superare questo limite serve
+        \item Una \texttt{LogisticRegression} (sigmoide invece della gradino, Parte 4) sugli
+              stessi 6 descrittori ottiene un'accuratezza simile ($\approx 0.65$): il
+              problema non è l'algoritmo lineare scelto, è che il confine \emph{vero} fra le
+              classi non è una retta/iperpiano.
+        \item Messaggio della Parte 6, confermato sui dati: per superare questo limite serve
               un modello \alert{non lineare} --- l'MLP di M9.
       \end{itemize}
     \end{column}
@@ -513,28 +905,28 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
 \end{frame}
 
 % ===============================================================
-\partdivider{Parte 6}{Sintesi}
-\section{Parte 6 — Sintesi}
+\partdivider{Parte 8}{Sintesi}
+\section{Parte 8 — Sintesi}
 
 \begin{frame}{Il laboratorio in sintesi}
   \begin{block}{\texttt{lab\_M8\_perceptron\_bbbp.ipynb}}
-    Tre parti, dal caso didattico al caso reale.
+    Quattro parti, dal concetto di neurone al caso reale.
   \end{block}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
-      \textbf{A --- la LTU e il Perceptron a mano}
+      \textbf{A --- neurone, attivazioni, LTU}
       \begin{enumerate}\small
         \item LTU con pesi fissati
-        \item regola di apprendimento del Perceptron
+        \item funzioni di attivazione a confronto
         \item caso didattico separabile
       \end{enumerate}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \textbf{B --- BBBP reale}
+      \textbf{B --- Perceptron e BBBP reale}
       \begin{enumerate}\small
+        \item regola di apprendimento del Perceptron
         \item descrittori RDKit e scatter TPSA/LogP
-        \item Perceptron 2 vs 6 descrittori
-        \item confronto con LogisticRegression, XOR
+        \item Perceptron 2 vs 6 descrittori, XOR
       \end{enumerate}
     \end{column}
   \end{columns}
@@ -543,16 +935,19 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
 
 \begin{frame}{Da ricordare di oggi}
   \begin{enumerate}
-    \item La \alert{classificazione} predice una categoria, non un numero: stessi
-          ingredienti della regressione (feature, costo, ottimizzazione), problema diverso.
-    \item La \alert{LTU} calcola una combinazione lineare e applica una soglia: geometricamente,
-          un iperpiano che separa lo spazio delle feature.
+    \item Un \alert{neurone artificiale} somma ingressi pesati ($z=\mathbf w^\top\mathbf x+b$)
+          e applica una \alert{funzione di attivazione} $a=f(z)$; più neuroni composti in
+          strati formano una \alert{rete}.
+    \item La \alert{LTU} è il neurone più semplice: attivazione a gradino, geometricamente un
+          iperpiano che separa lo spazio delle feature.
+    \item Le funzioni di attivazione (gradino, sigmoide, tanh, ReLU) hanno un
+          \alert{senso pratico} diverso: probabilità, saturazione, velocità di
+          apprendimento --- non solo forme diverse di curva.
     \item Il \alert{Perceptron} impara $\mathbf{w}$ e $b$ correggendo i pesi un esempio alla
-          volta; converge \emph{sempre} se i dati sono linearmente separabili.
-    \item Se i dati \alert{non} sono separabili (XOR, e spesso i dati reali), il Perceptron
-          non converge: serve un modello non lineare (MLP, M9).
+          volta; converge \emph{sempre} se i dati sono linearmente separabili (AND, OR),
+          mai se non lo sono (XOR, e spesso i dati reali).
     \item Su BBBP reale: più descrittori aiutano ($0.57\to0.67$), ma un modello lineare resta
-          limitato --- un risultato onesto, non un fallimento del metodo.
+          limitato --- un risultato onesto che apre la porta all'MLP di M9.
   \end{enumerate}
 \end{frame}
 
@@ -575,8 +970,9 @@ print("Pesi w:", perc.coef_, " bias b:", perc.intercept_)
         \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
       \end{block}
       \begin{itemize}\small
-        \item Cap.~10 (\emph{Introduction to Artificial Neural Networks}): LTU, Perceptron,
-              limiti e teorema di convergenza, transizione all'MLP.
+        \item Cap.~10 (\emph{Introduction to Artificial Neural Networks}): dal neurone
+              biologico alla LTU, Perceptron, funzioni di attivazione, limiti e teorema di
+              convergenza, transizione all'MLP.
       \end{itemize}
     \end{column}
   \end{columns}

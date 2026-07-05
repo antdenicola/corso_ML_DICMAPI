@@ -1,0 +1,671 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------
+%  AI e Data Science per la Progettazione Molecolare dei Materiali — Modulo M7: PCA e riduzione della dimensionalità
+%  Stile di casa: parti con separatori, teoria + codice, caso guida
+%  forma di un aggregato + DLS, applicazione a BBBP/FreeSolv
+%  Docente: Antonio De Nicola (antonio.denicola@unina.it)
+% ---------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% --- palette "pulita": un solo blu-indaco per la struttura, un accento
+%     teal usato con parsimonia, grigio per le note, niente riempimenti
+%     pieni pesanti (ispirata a Lezione_4_ML-2.pdf) --------------------
+\definecolor{matblue}{RGB}{51,66,175}
+\definecolor{mataccent}{RGB}{0,140,150}
+\definecolor{matgray}{RGB}{120,120,126}
+\definecolor{matlight}{RGB}{248,249,251}
+\definecolor{matwarm}{RGB}{176,58,46}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{0,120,90}
+
+\setbeamercolor{structure}{fg=matblue}
+\setbeamercolor{frametitle}{fg=matblue}
+\setbeamercolor{title}{fg=matblue}
+\setbeamercolor{alerted text}{fg=mataccent}
+\setbeamercolor{block title}{fg=matblue,bg=}
+\setbeamercolor{block body}{fg=black,bg=}
+\setbeamercolor{itemize item}{fg=matblue}
+\setbeamercolor{itemize subitem}{fg=matgray}
+\setbeamercolor{background canvas}{bg=white}
+
+\setbeamerfont{frametitle}{series=\mdseries,size=\large,shape=\itshape}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\small--}
+\hypersetup{colorlinks=true,urlcolor=mataccent,linkcolor=matblue}
+
+% titolo di slide: allineato a destra, senza riga sottostante, molta
+% aria attorno (niente barra colorata pesante)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  {\raggedleft\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\hspace{0.15em}\par}%
+  \vspace{0.35em}%
+}
+% footline: barra classica Beamer a 3 sezioni (autore/istituto | titolo | pagina)
+\setbeamertemplate{footline}{%
+\begin{tikzpicture}
+  \useasboundingbox (0,0) rectangle (\paperwidth,0.62cm);
+  \fill[matblue] (0,0) rectangle (\paperwidth,0.62cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.30\paperwidth,0.06cm) -- (0.30\paperwidth,0.56cm);
+  \draw[white,opacity=0.3,line width=0.4pt] (0.80\paperwidth,0.06cm) -- (0.80\paperwidth,0.56cm);
+  \node[white,font=\tiny,anchor=west] at (0.12cm,0.31cm) {Antonio De Nicola --- DiCMaPI, Federico II};
+  \node[white,font=\tiny,align=center,text width=0.47\paperwidth] at (0.55\paperwidth,0.31cm)
+    {AI e Data Science per la Progettazione Molecolare dei Materiali};
+  \node[white,font=\tiny,anchor=east] at (\paperwidth-0.12cm,0.31cm) {\insertframenumber\,/\,\inserttotalframenumber};
+\end{tikzpicture}%
+}
+
+% blocchi: niente riquadro pieno colorato — solo un'intestazione in
+% grassetto colorato seguita dal testo
+\setbeamertemplate{block begin}{%
+  \par\vskip0.55em%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle}\par\vspace{0.25em}%
+}
+\setbeamertemplate{block end}{\vskip0.35em}
+
+\newcommand{\smallcite}[1]{{\color{matgray}\scriptsize #1}}
+\newcommand{\dicmapilogo}[1]{%
+  \IfFileExists{logo_dicmapi.png}{\includegraphics[height=#1]{logo_dicmapi.png}}%
+  {\fbox{\parbox[c][#1][c]{0.30\textwidth}{\centering\scriptsize\color{matgray}[ logo DiCMaPI ]}}}}
+
+% separatore di sezione: sfondo bianco, solo testo colorato e un filetto
+% sottile — non più una pagina piena di colore
+\newcommand{\partdivider}[2]{%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{matgray}\scriptsize\MakeUppercase{#1}}\\[0.7em]
+    {\color{matblue}\Large\bfseries #2}\\[0.6em]
+    {\color{mataccent}\rule{2.1cm}{0.7pt}}
+  \end{center}
+  \vfill
+\end{frame}}}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{matgray}\itshape,
+  stringstyle=\color{codestr}, showstringspaces=false, breaklines=true,
+  frame=single, rulecolor=\color{matgray!45}, backgroundcolor=\color{matlight},
+  numbers=none, aboveskip=2pt, belowskip=2pt, morekeywords={np,pd}}
+\lstset{style=py}
+
+\title{\textbf{AI e Data Science per la Progettazione Molecolare dei Materiali}}
+\subtitle{\textit{Machine Learning per l'Ingegneria dei Materiali} \\[0.2em]
+\normalsize Modulo M7 --- PCA e riduzione della dimensionalità}
+\author{Antonio De Nicola \\ \small\texttt{antonio.denicola@unina.it}}
+\date{}
+
+% ===============================================================
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    \dicmapilogo{1.1cm}\\[0.9em]
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.35em]
+    {\normalsize\insertsubtitle}\\[0.8em]
+    {\small\color{matgray}Lezione 8 \;\textbar\; Quando poche direzioni raccontano quasi tutta la storia}\\[1.1em]
+    {\small\insertauthor}\\[0.7em]
+    {\scriptsize\color{matgray}DiCMaPI --- Universit\`a degli Studi di Napoli Federico II}
+  \end{center}
+  \vfill
+\end{frame}}
+
+\begin{frame}{Di cosa parliamo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\small
+        \item[\textbf{1.}] \textbf{Perché} ridurre la dimensionalità
+        \item[\textbf{2.}] \textbf{PCA}: trovare gli assi di massima varianza
+        \item[\textbf{3.}] \textbf{Caso guida}: la forma di un aggregato e la DLS
+        \item[\textbf{4.}] \textbf{Torniamo ai descrittori} \hfill\smallcite{BBBP e FreeSolv}
+        \item[\textbf{5.}] \textbf{Sintesi}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Il filo di M1--M6 $\to$ M7}
+        \footnotesize Finora abbiamo sempre lavorato con descrittori già scelti (M1) e
+        modelli che li combinano per predire un target (M2--M6). Oggi cambiamo domanda:
+        possiamo \emph{riassumere} tante coordinate o tanti descrittori in poche
+        direzioni che catturano quasi tutta l'informazione --- utile per visualizzare,
+        comprimere, e persino misurare una \emph{forma}?
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 1}{Perché ridurre la dimensionalità}
+\section{Parte 1 --- Perché}
+
+\begin{frame}{Troppi numeri per vedere una molecola}
+  \begin{itemize}
+    \item In M1 abbiamo costruito descrittori molecolari: 6 per BBBP, 9 per FreeSolv.
+          Ognuno è un asse --- ma un umano non riesce a \alert{visualizzare} uno spazio
+          a 6 o 9 dimensioni.
+    \item In M2/M4 abbiamo visto che i descrittori sono spesso \alert{correlati} fra
+          loro (es. \texttt{MolWt} e \texttt{MolMR} tendono a crescere insieme) ---
+          Ridge e Lasso gestiscono questa ridondanza, ma non la \emph{rimuovono}.
+    \item Domanda di oggi: possiamo trovare un numero \alert{più piccolo} di nuove
+          direzioni, combinazioni delle originali, che catturano quasi tutta
+          l'informazione?
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La maledizione della dimensionalità, in breve}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}\small
+        \item Aggiungere dimensioni sembra sempre un vantaggio (più informazione) ---
+              ma lo spazio si \alert{svuota} molto in fretta al crescere delle
+              dimensioni.
+        \item In alta dimensione, i punti tendono a diventare tutti quasi
+              \alert{equidistanti} fra loro: la nozione di ``vicino'' diventa meno
+              utile (rilevante per KNN, clustering, e non solo).
+        \item Con dataset piccoli (centinaia di molecole, come i nostri), poche decine
+              di dimensioni sono già ``tante'' in questo senso.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Intuizione}
+        \footnotesize Un cubo $[0,1]^d$: la frazione di volume entro distanza
+        $0.5$ dal centro \alert{crolla} rapidamente al crescere di $d$ --- quasi
+        tutto il volume finisce vicino agli angoli/bordi.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cosa NON è la riduzione della dimensionalità}
+  \begin{itemize}
+    \item \alert{Non} è selezione di feature: Lasso (M4) sceglie un
+          \emph{sottoinsieme} delle feature originali, azzerando i coefficienti meno
+          utili --- le feature scelte restano quelle di partenza.
+    \item La riduzione della dimensionalità (PCA) costruisce invece \alert{nuove}
+          direzioni, \emph{combinazioni lineari} di tutte le feature originali ---
+          nessuna feature viene scartata, tutte contribuiscono alle nuove direzioni.
+    \item Le due idee sono complementari, non in competizione: si può fare PCA
+          \emph{dopo} aver scelto le feature con Lasso, o viceversa.
+  \end{itemize}
+  \begin{center}\color{matblue}\itshape
+    PCA non sceglie tra le feature esistenti: ne costruisce di nuove, migliori.
+  \end{center}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 2}{PCA: trovare gli assi di massima varianza}
+\section{Parte 2 --- PCA}
+
+\begin{frame}{L'idea: proiettare mantenendo più varianza possibile}
+  \begin{itemize}
+    \item Immaginiamo di dover proiettare una nuvola di punti (i nostri dati) su una
+          sola retta, perdendo il minor numero di informazioni possibile.
+    \item Criterio della \alert{Principal Component Analysis (PCA)}: scegliere la
+          retta che massimizza la \alert{varianza} dei punti proiettati --- la
+          direzione lungo cui i dati sono più ``sparsi''.
+    \item La seconda direzione fa lo stesso lavoro, mentre resta
+          \alert{perpendicolare} alla prima; e così via per le direzioni successive.
+    \item Queste direzioni si chiamano \alert{componenti principali} (PC1, PC2, \dots).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Non tutte le direzioni sono uguali}
+  \centering
+  \includegraphics[width=0.8\textwidth]{img/fig_pca_variance_by_direction.png}
+  \begin{itemize}\small
+    \item Sinistra: tre direzioni candidate. Destra in alto: gli stessi punti
+          \alert{proiettati} su ciascuna --- su C1 restano ``allargati'', su C3 si
+          accumulano quasi tutti vicini.
+    \item Destra in basso: la varianza della proiezione al variare \emph{con
+          continuità} dell'angolo --- il massimo cade esattamente su PC1, il minimo su
+          PC2.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La matrice di covarianza}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Dati centrati (media zero su ogni colonna): $X_c = X - \bar X$.
+        \item La matrice di covarianza misura come le feature variano
+              \alert{insieme}:
+        \item Elementi diagonali: varianza di ciascuna feature.
+        \item Elementi fuori diagonale: covarianza fra coppie di feature (feature
+              correlate $\to$ covarianza grande).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{In formule}
+        \[ \Sigma = \frac{1}{n-1} X_c^\top X_c \]
+        \footnotesize $\Sigma$ è una matrice $d\times d$ simmetrica ($d$ = numero di
+        feature) --- esattamente l'oggetto che dobbiamo diagonalizzare per trovare le
+        componenti principali.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Autovalori e autovettori: le componenti principali}
+  \begin{itemize}
+    \item Le componenti principali sono gli \alert{autovettori} di $\Sigma$:
+          $\Sigma v_i = \lambda_i v_i$.
+    \item Ogni autovettore $v_i$ è una \alert{direzione} nello spazio originale
+          (combinazione lineare delle feature); il corrispondente autovalore
+          $\lambda_i$ è la \alert{varianza} dei dati proiettati su quella direzione.
+    \item Si ordinano gli autovalori dal più grande al più piccolo:
+          $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_d$ --- PC1 è la direzione di
+          varianza massima, PC2 la successiva perpendicolare a PC1, e così via.
+    \item Gli autovettori di una matrice simmetrica sono sempre
+          \alert{ortogonali} fra loro: le componenti principali non sono mai
+          ridondanti.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{In formule: proiezione e varianza spiegata}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Proiezione}
+        \footnotesize Per ridurre da $d$ a $k$ dimensioni, si tengono i primi $k$
+        autovettori $V_k = [v_1,\dots,v_k]$ e si proiettano i dati:
+        \[ Z = X_c V_k \]
+        $Z$ ha $n$ righe (esempi) e $k$ colonne (componenti) --- una versione
+        compressa di $X$.
+      \end{block}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Varianza spiegata}
+        \footnotesize Frazione di varianza totale catturata da ciascuna componente:
+        \[ \text{rapporto}_i = \frac{\lambda_i}{\sum_{j=1}^d \lambda_j} \]
+        Se le prime $k$ componenti spiegano, ad esempio, il 90\% della varianza
+        totale, la compressione perde solo il 10\% dell'informazione (nel senso
+        della varianza).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{A mano con NumPy}
+\begin{lstlisting}
+import numpy as np
+Xc = X - X.mean(axis=0)                # centrare i dati
+Cov = (Xc.T @ Xc) / (len(X) - 1)        # matrice di covarianza
+eigvals, eigvecs = np.linalg.eigh(Cov)  # autovalori/autovettori
+order = np.argsort(eigvals)[::-1]       # ordinare (decrescente)
+eigvals, eigvecs = eigvals[order], eigvecs[:, order]
+Z = Xc @ eigvecs[:, :2]                 # proiezione sulle prime 2 PC
+\end{lstlisting}
+  \centering
+  \includegraphics[width=0.34\textwidth]{img/fig_pca_toy_axes.png}\\
+  \smallcite{Dati 2D correlati: PC1 segue la direzione di massima dispersione,
+  PC2 è perpendicolare.}
+\end{frame}
+
+\begin{frame}{Quanta varianza cattura ciascuna componente}
+  \centering
+  \includegraphics[width=0.55\textwidth]{img/fig_pca_toy_variance.png}
+  \begin{itemize}\small
+    \item Su questo esempio 2D fortemente correlato, \alert{PC1 da sola} cattura
+        circa il 95\% della varianza --- i dati vivono quasi su una retta.
+    \item Se le due feature originali fossero indipendenti (covarianza nulla), le due
+        componenti si dividerebbero la varianza quasi a metà: nessun guadagno dalla
+        PCA.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Con scikit-learn: \texttt{PCA}}
+\begin{lstlisting}
+from sklearn.decomposition import PCA
+
+pca = PCA(n_components=2)
+Z = pca.fit_transform(X)             # centra i dati automaticamente
+pca.explained_variance_ratio_        # frazione di varianza per componente
+pca.components_                      # gli autovettori (righe)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item Stessi risultati del calcolo a mano (autovalori/autovettori della
+          covarianza), ma con un'API comoda e numericamente più robusta (usa SVD
+          internamente, non la diagonalizzazione diretta di $\Sigma$).
+    \item \texttt{n\_components} può essere un intero (quante componenti tenere) o un
+          float tra 0 e 1 (quanta varianza spiegata si vuole raggiungere, es. 0.95).
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 3}{Caso guida: la forma di un aggregato e la DLS}
+\section{Parte 3 --- Forma e DLS}
+
+\begin{frame}{Un aggregato è una nuvola di punti in 3D}
+  \begin{itemize}
+    \item Un aggregato colloidale (nanoparticelle, proteine, un cluster in una
+          simulazione MD) può essere descritto dalle posizioni $\{r_1,\dots,r_N\}$
+          dei suoi $N$ costituenti ("monomeri") nello spazio 3D.
+    \item Queste coordinate sono esattamente una matrice $X$ di dati: $N$ righe (i
+          monomeri), 3 colonne ($x,y,z$) --- lo stesso tipo di oggetto su cui abbiamo
+          fatto PCA finora, solo con $d=3$.
+    \item Domanda naturale: la \alert{forma} dell'aggregato (sferica, allungata,
+          appiattita\dots) è codificata proprio nella distribuzione di queste
+          coordinate --- e la PCA è lo strumento giusto per misurarla.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{PCA sulle coordinate = tensore di girazione}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\small
+        \item In fisica delle macromolecole e dei colloidi, la matrice di covarianza
+              delle posizioni ha un nome proprio: il \alert{tensore di girazione}.
+        \item È \emph{esattamente} la stessa matrice della Parte 2 (a meno della
+              normalizzazione $1/N$ invece di $1/(n-1)$) --- diagonalizzarla dà le
+              stesse informazioni: assi principali e varianza (qui, estensione
+              spaziale) lungo ciascuno.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{In formule}
+        \footnotesize
+        \[ S = \frac{1}{N}\sum_{i=1}^N (r_i - r_{cm})(r_i - r_{cm})^\top \]
+        \[ S\, v_k = \lambda_k v_k, \quad \lambda_1\ge\lambda_2\ge\lambda_3 \]
+        $r_{cm}$ = centro di massa (baricentro) dell'aggregato.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tre forme sintetiche, tre nuvole di punti}
+  \centering
+  \includegraphics[width=0.98\textwidth]{img/fig_aggregates_3d.png}
+  \begin{itemize}\small
+    \item Tre aggregati sintetici (900 punti ciascuno, stesso numero totale): uno
+          isotropo (sferico), uno allungato lungo un asse (bastoncino), uno
+          appiattito su un piano (disco).
+    \item In blu, teal, rosso: le tre direzioni principali della PCA, scalate per
+          $\sqrt{\lambda_k}$ --- la loro lunghezza relativa racconta già la forma a
+          colpo d'occhio.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Tre forme, tre spettri di autovalori}
+  \centering
+  \includegraphics[width=0.58\textwidth]{img/fig_pca_scree_aggregates.png}
+  \begin{itemize}\small
+    \item Sferico: i tre autovalori normalizzati sono quasi \alert{uguali}
+          ($\approx 1/3$ ciascuno) --- nessuna direzione domina.
+    \item Bastoncino: $\lambda_1$ domina nettamente --- quasi tutta la varianza sta
+          lungo un solo asse.
+    \item Disco: $\lambda_1\approx\lambda_2 \gg \lambda_3$ --- due direzioni si
+          dividono la varianza, la terza (lo spessore) ne cattura pochissima.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Dagli autovalori a $R_g$}
+  \begin{itemize}
+    \item Il \alert{raggio di girazione} $R_g$ è la misura standard, in fisica dei
+          polimeri e dei colloidi, dell'estensione spaziale di un aggregato ---
+          ed è semplicemente la traccia del tensore di girazione:
+  \end{itemize}
+  \begin{center}
+    \[ R_g^2 = \operatorname{tr}(S) = \lambda_1+\lambda_2+\lambda_3 \]
+  \end{center}
+  \begin{itemize}
+    \item $R_g$ da solo dice quanto è ``grande'' l'aggregato, ma \alert{non} dice
+          nulla sulla sua forma: uno sferico e uno molto allungato possono avere lo
+          stesso $R_g$ pur essendo geometricamente molto diversi.
+    \item Per catturare la forma servono gli autovalori \emph{singolarmente}, non solo
+          la loro somma --- prossimo passo.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Asfericità e acilindricità: misurare la forma con gli autovalori}
+  \centering
+  \includegraphics[width=0.92\textwidth]{img/fig_shape_descriptors.png}
+  \begin{itemize}\small
+    \item \alert{Asfericità} $b=\lambda_1-\tfrac12(\lambda_2+\lambda_3)$: zero per
+          una sfera perfetta, cresce con l'allungamento.
+    \item \alert{Acilindricità} $c=\lambda_2-\lambda_3$: zero se le due direzioni
+          "corte" sono uguali (sfera o bastoncino), cresce per forme appiattite.
+    \item \alert{Anisotropia relativa} $\kappa^2 = (b^2+\tfrac34 c^2)/R_g^4 \in [0,1]$:
+          un solo numero, zero per la sfera, cresce con qualunque tipo di
+          asimmetria.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Cosa misura la DLS}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item La \alert{Dynamic Light Scattering (DLS)} misura le fluttuazioni
+              temporali dell'intensità della luce diffusa da particelle in
+              sospensione, dovute al loro moto browniano.
+        \item Dall'autocorrelazione di queste fluttuazioni si ricava il
+              \alert{coefficiente di diffusione traslazionale} $D$.
+        \item La relazione di Stokes-Einstein converte $D$ in un
+              \alert{raggio idrodinamico} $R_h$ --- il raggio della sfera equivalente
+              che diffonderebbe con lo stesso $D$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Stokes--Einstein}
+        \footnotesize
+        \[ D = \frac{k_B T}{6\pi\eta R_h} \;\Longrightarrow\; R_h = \frac{k_B T}{6\pi\eta D} \]
+        $\eta$ = viscosità del solvente, $T$ = temperatura, $k_B$ = costante di
+        Boltzmann. La DLS \alert{non} misura direttamente la forma: restituisce
+        sempre un raggio, come se la particella fosse una sfera.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cosa serve per prevedere $R_h$ dalla forma}
+  \begin{itemize}
+    \item Per confrontare $R_g$ (dalla PCA/tensore di girazione) con $R_h$ (dalla
+          DLS), serve sapere come la forma influenza l'attrito idrodinamico --- un
+          oggetto allungato incontra più attrito, muovendosi nel solvente, di uno
+          compatto dello stesso volume.
+    \item Un risultato storico di \alert{Perrin (1936)}: approssimando l'aggregato con
+          un ellissoide, l'attrito \emph{relativo} rispetto a una sfera dello stesso
+          volume dipende da un solo numero, il rapporto fra gli assi dell'ellissoide
+          --- più l'ellissoide è allungato o appiattito, più cresce questo attrito
+          relativo.
+    \item Non deriviamo la formula qui: il calcolo (a partire dagli stessi autovalori
+          della PCA) è già pronto nel notebook --- ci basta sapere che esiste una
+          previsione teorica per $R_h$ atteso, in funzione \emph{solo} della forma.
+  \end{itemize}
+  \smallcite{Perrin, F. (1936), \emph{Mouvement brownien d'un ellipsoide}. Le formule
+  complete sono nel notebook; qui interessa solo il risultato che ne segue, slide
+  successiva.}
+\end{frame}
+
+\begin{frame}{Il rapporto $\rho = R_g/R_h$: la PCA ha funzionato?}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Per una sfera piena uniforme si dimostra $R_g=\sqrt{3/5}\,R$, $R_h=R$:
+              $\rho=\sqrt{3/5}\approx 0.775$, valore \alert{noto a priori}.
+        \item Il nostro aggregato sferico dà $\rho\approx0.775$: \alert{esattamente}
+              l'atteso --- $R_g$ (PCA) e $R_h$ (Perrin) misurano la stessa forma.
+        \item Bastoncino ($\rho\approx1.31$) e disco ($\rho\approx0.57$) si allontanano
+              in direzioni opposte --- l'anisotropia della PCA lascia un'impronta
+              misurabile su $\rho$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/fig_rg_rh_ratio.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Perché è utile in laboratorio}
+  \begin{itemize}
+    \item In un esperimento reale, $R_g$ si ottiene da diffusione statica di luce
+          (SLS) o da un modello strutturale (es. coordinate da microscopia o da
+          simulazione MD); $R_h$ si ottiene dalla DLS --- \alert{tecniche diverse},
+          combinate insieme.
+    \item Il rapporto $\rho=R_g/R_h$ (o, equivalentemente, gli autovalori del
+          tensore di girazione se le coordinate sono note) è un indicatore
+          \alert{classico} per distinguere aggregati compatti, allungati o
+          appiattiti, senza dover ``vedere'' direttamente la particella.
+    \item Stesso principio di oggi (PCA/tensore di girazione) usato in pratica per
+          nanoparticelle, proteine, micelle, aggregati polimerici.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 4}{Torniamo ai descrittori molecolari}
+\section{Parte 4 --- Descrittori}
+
+\begin{frame}{Quanta informazione c'è davvero in 6--9 descrittori?}
+  \begin{itemize}
+    \item Torniamo ai descrittori RDKit di M1, usati per BBBP (6) e FreeSolv (9) in
+          tutti i moduli precedenti (M2, M4, M5, M6).
+    \item Come per l'aggregato, possiamo chiederci: quante \alert{direzioni
+          indipendenti} servono davvero per descrivere la variabilità di queste
+          molecole, o i descrittori sono in parte ridondanti?
+    \item Standardizziamo le feature (come in M4, per Ridge/Lasso) prima della PCA:
+          altrimenti \texttt{MolWt} (scala $\sim$100) dominerebbe artificialmente su
+          \texttt{FractionCSP3} (scala $\sim$1).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{PCA su FreeSolv: quanta varianza in poche componenti}
+  \centering
+  \includegraphics[width=0.62\textwidth]{img/fig_pca_freesolv_variance.png}
+  \begin{itemize}\small
+    \item Le prime 2 componenti spiegano insieme circa il 67\% della varianza; con 4
+          componenti si supera il 90\% --- i 9 descrittori originali non sono affatto
+          indipendenti fra loro.
+    \item Coerente con quanto già osservato in M4: descrittori come \texttt{MolWt} e
+          \texttt{MolMR} sono correlati, quindi ``pesano'' meno di 9 dimensioni
+          davvero indipendenti.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Visualizzare BBBP in 2D con la PCA}
+  \centering
+  \includegraphics[width=0.42\textwidth]{img/fig_pca_bbbp_2d.png}
+  \begin{itemize}\small
+    \item Le prime due componenti spiegano insieme l'86\% della varianza dei 6
+          descrittori --- una proiezione ragionevolmente fedele in sole 2 dimensioni.
+    \item Le molecole che permeano/non permeano la barriera emato-encefalica non sono
+          nettamente separate nel piano PC1-PC2 --- coerente con l'accuratezza
+          modesta vista in M5/M6 (nessun modello semplice separa perfettamente le due
+          classi con questi descrittori).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Cosa NON dice la PCA}
+  \begin{itemize}
+    \item Le componenti principali sono \alert{combinazioni lineari} di tutte le
+          feature originali: PC1 non è "MolWt" o "TPSA", ma una loro miscela ---
+          l'interpretazione diretta è più difficile che con la feature importance di
+          M6.
+    \item La PCA massimizza la \alert{varianza}, non necessariamente la capacità
+          predittiva: le prime componenti spiegano meglio i dati in generale, ma
+          nulla garantisce che siano anche le più utili per predire un target
+          specifico (es. permeabilità o energia di idratazione).
+    \item È uno strumento di \alert{esplorazione e compressione}, non un sostituto
+          della scelta di feature guidata dal problema (M1) o della feature
+          importance appresa da un modello (M6).
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+\partdivider{Parte 5}{Sintesi}
+\section{Parte 5 --- Sintesi}
+
+\begin{frame}{Il laboratorio in sintesi}
+  \begin{block}{\texttt{lab\_M7\_pca.ipynb}}
+    Due parti: un caso guida sintetico e un'applicazione ai dataset reali del corso.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{A --- forma di un aggregato}
+      \begin{enumerate}\small
+        \item PCA a mano su un esempio 2D giocattolo
+        \item tre aggregati 3D sintetici, tensore di girazione
+        \item $R_g$, asfericità, acilindricità, $\kappa^2$
+        \item $R_h$ (Perrin) e rapporto $\rho=R_g/R_h$
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{B --- descrittori molecolari}
+      \begin{enumerate}\small
+        \item PCA su FreeSolv (9 descrittori, M2/M4)
+        \item PCA su BBBP (6 descrittori, M5/M6), proiezione 2D
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \smallcite{Esercizi: quante componenti servono per il 95\% della varianza?
+  Ricostruzione approssimata dei dati da $k$ componenti; PCA su un quarto aggregato a
+  scelta.}
+\end{frame}
+
+\begin{frame}{Da ricordare di oggi}
+  \begin{enumerate}
+    \item La \alert{PCA} trova le direzioni di massima varianza dei dati:
+          autovettori della matrice di covarianza, ordinati per autovalore
+          decrescente.
+    \item È una \alert{compressione}, non una selezione: ogni componente principale è
+          una combinazione lineare di \emph{tutte} le feature originali.
+    \item Il \alert{tensore di girazione} di un aggregato è la stessa identica
+          matrice di covarianza, applicata a coordinate spaziali: i suoi autovalori
+          misurano $R_g$ e la forma (asfericità, acilindricità).
+    \item Combinando $R_g$ (PCA/girazione) con $R_h$ (DLS, Stokes-Einstein), il
+          rapporto $\rho=R_g/R_h$ è un indicatore di forma usato realmente in
+          laboratorio.
+    \item Su dati molecolari reali, poche componenti spiegano già la maggior parte
+          della varianza --- utile per visualizzare e comprimere, meno per
+          l'interpretazione diretta.
+  \end{enumerate}
+\end{frame}
+
+% --- Chiusura / testo ---
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]{Testo consigliato}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.2\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[matblue] (0,0) rectangle (2.1,2.8);
+        \fill[mataccent] (0,2.3) rectangle (2.1,2.8);
+        \node[white, font=\tiny\bfseries, align=center, text width=1.9cm] at (1.05,1.3) {Hands-On\\Machine\\Learning};
+        \node[white, font=\tiny] at (1.05,0.3) {O'Reilly};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \begin{block}{Riferimento principale}
+        \textbf{Aurélien Géron}, \emph{Hands-On Machine Learning}, O'Reilly Media.
+      \end{block}
+      \begin{itemize}\small
+        \item Cap.~8 (\emph{Dimensionality Reduction}): PCA, varianza spiegata,
+              proiezione e ricostruzione, altre tecniche (t-SNE, LLE, cenni).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{mataccent}\rule{0.4\textwidth}{1.2pt}}\\[0.4em]
+    {\color{matgray}\small Prossimo: M8 --- Classificazione lineare \;\textbar\;
+    Antonio De Nicola \;\textbar\; DiCMaPI --- Federico II}
+  \end{center}
+\end{frame}}
+
+\end{document}
